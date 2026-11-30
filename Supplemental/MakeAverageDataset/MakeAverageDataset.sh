@@ -361,8 +361,7 @@ for AtlasName in "${Atlas[@]}" ; do
 							Folder="${AtlasFolder}/fsaverage_LR${Mesh}k"
 						fi
 					else
-						DownSampleFolder="${StudyFolder}/${Subject}/${AtlasName}/fsaverage_LR${Mesh}k"
-						Folder=${DownSampleFolder}
+						Folder="${StudyFolder}/${Subject}/${AtlasName}/fsaverage_LR${Mesh}k"
 					fi
 					SurfaceSTRING=`echo "${SurfaceSTRING} -surf ${Folder}/${Subject}.${Hemisphere}.${Surface}${RegSTRING}.${Mesh}k_fs_LR.surf.gii "`
 				done
@@ -505,10 +504,8 @@ for Mesh in ${HighResMesh} ${LowResMeshes} ; do
 		else
 			# Repeat for the LowResMeshes
 			# Here, all the relevant surfaces should already exist
-			DownSampleFolder="${StudyFolder}/${Subject}/T1w/fsaverage_LR${Mesh}k"
-			MNIDownSampleFolder="${StudyFolder}/${Subject}/MNINonLinear/fsaverage_LR${Mesh}k"
-			Folder=${DownSampleFolder}
-			MNIFolder=${MNIDownSampleFolder}
+			Folder="${StudyFolder}/${Subject}/T1w/fsaverage_LR${Mesh}k"
+			MNIFolder="${StudyFolder}/${Subject}/MNINonLinear/fsaverage_LR${Mesh}k"
 			for Hemisphere in L R ; do
 				# Compute vertex-areas of LowResMesh in MNI space
 				surface=${Subject}.${Hemisphere}.midthickness${RegSTRING}.${Mesh}k_fs_LR.surf.gii
@@ -557,8 +554,7 @@ for Mesh in ${HighResMesh} ${LowResMeshes} ; do
 			rm ${MNIFolder}/${Subject}.midthickness${RegSTRING}_va.${Mesh}k_fs_LR.dscalar.nii
 		done
 	else
-		MNIDownSampleFolder="${StudyFolder}/${Subject}/MNINonLinear/fsaverage_LR${Mesh}k"
-		MNIFolder=${MNIDownSampleFolder}
+		MNIFolder="${StudyFolder}/${Subject}/MNINonLinear/fsaverage_LR${Mesh}k"
 		rm ${MNIFolder}/${Subject}.midthickness${RegSTRING}_va.${Mesh}k_fs_LR.dscalar.nii
 	fi
 
@@ -637,8 +633,7 @@ for Map in ${GreyScaleMaps} ${VideenMaps} ${DistortionMaps} ; do
 			if [ $Mesh = ${HighResMesh} ] ; then
 				Folder=${AtlasFolder}
 			else
-				DownSampleFolder="${StudyFolder}/${Subject}/MNINonLinear/fsaverage_LR${Mesh}k"
-				Folder=${DownSampleFolder}
+				Folder="${StudyFolder}/${Subject}/MNINonLinear/fsaverage_LR${Mesh}k"
 			fi
 			MapMerge=`echo "${MapMerge} -cifti ${Folder}/${Subject}.${Map}${RegSTRING}.${Mesh}k_fs_LR.dscalar.nii"`
 		done
