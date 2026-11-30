@@ -22,7 +22,7 @@ opts_AddMandatory '--subject' 'Subject' 'subject ID' ""
 opts_AddMandatory '--volume-space' 'volspace' 'string' "which volume space to generate the tractography outputs in, must be T1w, or MMORFNonLinear"
 opts_AddMandatory '--diffresmesh' 'DiffResMesh' 'number' 'diffusion res mesh number'
 opts_AddMandatory '--bpxdir' 'BedpostXFolder' 'folder that stores bedpostX results or whim results' 'BEDPOSTX volspace or whim folder'
-opts_AddMandatory '--matrix' 'Matrix' '1 or 3' 'Matrix 1 or Matrix 3 seeding strategy'
+opts_AddMandatory '--seeding-strategy' 'SeedingStrategy' 'Matrix3 or Matrix1' 'whether to seed tractography from the gray/white boundary (Matrix1) or from all of white matter (Matrix3)'
 opts_AddMandatory '--group' 'whim' 'TRUE or FALSE' "Whether WHIM options were used in the Pre- and Tractography pipelines for this volume space"
 opts_AddOptional '--cleanup' 'cleanup' 'TRUE or FALSE' "indicate if you want to cleanup the intermediate files. Default is FALSE" "FALSE"
 
@@ -83,15 +83,21 @@ else
   GreyDScalar="${DiffMeshFolder}/Grey.dscalar.nii"
 fi
 
-if [ ${Matrix} -eq 1 ] ; then
-  ${CARET7DIR}/wb_command -probtrackx-dot-convert ${TractographyResultsFolder}/fdt_matrix1.dot WBSPARSE ${TractographyResultsFolder}/fdt_matrix1.dconn.wbsparse -row-cifti ${GreyDScalar} -col-cifti ${GreyDScalar} COLUMN -transpose
-  ${CARET7DIR}/wb_command -probtrackx-dot-convert ${TractographyResultsFolder}/fdt_matrix1_lengths.dot WBSPARSE ${TractographyResultsFolder}/fdt_matrix1_lengths.dconn.wbsparse -row-cifti ${GreyDScalar} COLUMN -col-cifti ${GreyDScalar} COLUMN -transpose
-elif [ ${Matrix} -eq 3 ] ; then
-  ${CARET7DIR}/wb_command -probtrackx-dot-convert ${TractographyResultsFolder}/fdt_matrix3.dot WBSPARSE ${TractographyResultsFolder}/fdt_matrix3.dconn.wbsparse -row-cifti ${GreyDScalar} -col-cifti ${GreyDScalar} COLUMN -transpose -make-symmetric
-  ${CARET7DIR}/wb_command -probtrackx-dot-convert ${TractographyResultsFolder}/fdt_matrix3_lengths.dot WBSPARSE ${TractographyResultsFolder}/fdt_matrix3_lengths.dconn.wbsparse -row-cifti ${GreyDScalar} COLUMN -col-cifti ${GreyDScalar} COLUMN -transpose -make-symmetric
-else
-  log_Err_Abort "Matrix Type Not Supported"
-fi
+case "$SeedingStrategy" in
+    Matrix3)
+        ${CARET7DIR}/wb_command -probtrackx-dot-convert ${TractographyResultsFolder}/fdt_matrix3.dot WBSPARSE ${TractographyResultsFolder}/fdt_matrix3.dconn.wbsparse -row-cifti ${GreyDScalar} -col-cifti ${GreyDScalar} COLUMN -transpose -make-symmetric
+        ${CARET7DIR}/wb_command -probtrackx-dot-convert ${TractographyResultsFolder}/fdt_matrix3_lengths.dot WBSPARSE ${TractographyResultsFolder}/fdt_matrix3_lengths.dconn.wbsparse -row-cifti ${GreyDScalar} COLUMN -col-cifti ${GreyDScalar} COLUMN -transpose -make-symmetric
+        ;;
+    Matrix1)
+        ${CARET7DIR}/wb_command -probtrackx-dot-convert ${TractographyResultsFolder}/fdt_matrix1.dot WBSPARSE ${TractographyResultsFolder}/fdt_matrix1.dconn.wbsparse -row-cifti ${GreyDScalar} -col-cifti ${GreyDScalar} COLUMN -transpose
+        ${CARET7DIR}/wb_command -probtrackx-dot-convert ${TractographyResultsFolder}/fdt_matrix1_lengths.dot WBSPARSE ${TractographyResultsFolder}/fdt_matrix1_lengths.dconn.wbsparse -row-cifti ${GreyDScalar} COLUMN -col-cifti ${GreyDScalar} COLUMN -transpose
+        ;;
+    *)
+        echo "ERROR: Invalid SeedingStrategy '$SeedingStrategy'. Expected 'Matrix1' or 'Matrix3'." >&2
+        exit 1
+        ;;
+esac
+
 if ((whim)); then
   ${CARET7DIR}/wb_command -convert-matrix4-to-workbench-sparse ${TractographyResultsFolder}/fdt_matrix4_1.mtx ${TractographyResultsFolder}/fdt_matrix4_2.mtx ${TractographyResultsFolder}/fdt_matrix4_3.mtx ${BedpostXFolderPath}/${BedpostXFolder}_Whole_Brain_Trajectory_1.25.fiberTEMP.nii ${TractographyResultsFolder}/tract_space_coords_for_fdt_matrix4 ${TractographyResultsFolder}/fdt_matrix4.trajTEMP.wbsparse -cifti-seeds ${GreyDScalar} COLUMN
 else
@@ -102,13 +108,20 @@ if ((cleanup)); then
   rm -f ${TractographyResultsFolder}/fdt_matrix4_1.mtx
   rm -f ${TractographyResultsFolder}/fdt_matrix4_2.mtx
   rm -f ${TractographyResultsFolder}/fdt_matrix4_3.mtx
-  if [ ${Matrix} -eq 1 ] ; then
-    rm -f ${TractographyResultsFolder}/fdt_matrix1.dot
-    rm -f ${TractographyResultsFolder}/fdt_matrix1_lengths.dot
-  elif [ ${Matrix} -eq 3 ] ; then
-    rm -f ${TractographyResultsFolder}/fdt_matrix3.dot
-    rm -f ${TractographyResultsFolder}/fdt_matrix3_lengths.dot
-  fi
+  case "$SeedingStrategy" in
+    Matrix3)
+        rm -f ${TractographyResultsFolder}/fdt_matrix3.dot
+        rm -f ${TractographyResultsFolder}/fdt_matrix3_lengths.dot
+        ;;
+    Matrix1)
+        rm -f ${TractographyResultsFolder}/fdt_matrix1.dot
+        rm -f ${TractographyResultsFolder}/fdt_matrix1_lengths.dot
+        ;;
+    *)
+        echo "ERROR: Invalid SeedingStrategy '$SeedingStrategy'. Expected 'Matrix1' or 'Matrix3'." >&2
+        exit 1
+        ;;
+  esac
 fi
 
 
