@@ -43,7 +43,7 @@ opts_AddOptional '--weighted-smoothing-sigma' 'WRSmoothingSigma' 'number' "defau
 opts_AddOptional '--low-ica-dims' 'LowICADims' 'num@num@num...' "when using --method=weighted, the low ICA dimensionality files to use for determining weighting"
 opts_AddOptional '--low-ica-template-name' 'ICATemplateName' 'filename' "filename template where 'REPLACEDIM' will be replaced by each of the --low-ica-dims values in turn to form the low-dim inputs"
 opts_AddOptional '--tICA-mixing-matrix' 'tICAMM' 'filename' "path to a previously computed tICA mixing matrix with matching sICA components"
-opts_AddOptional '--normalization' 'Normalization' 'string' "Whether to normalize the temporal regression design (YES or NO)" 'YES'
+opts_AddOptional '--migp-mode' 'MIGPModeString' 'YES or NO' "Use MIGP regression without predictor normalization, write primary and hippocampal beta maps as dtseries, and disallow Z outputs" 'NO'
 #outputs
 opts_AddMandatory '--output-string' 'OutString' 'name' "filename part to describe the outputs, like group_ICA_d127"
 opts_AddOptional '--hippocampal-output' 'HippocampalOutputString' 'YES or NO' "YES generates additional hippocampal RSN maps" 'NO'
@@ -84,8 +84,16 @@ then
 fi
 
 #sanity check boolean strings and convert to 1 and 0
-DoZ=$(opts_StringToBool "$DoZString")
 DoFixBias=$(opts_StringToBool "$DoFixBiasString")
+MIGPMode=$(opts_StringToBool "$MIGPModeString")
+
+if ((MIGPMode)); then
+    DoZ=0
+    BetaExtension="dtseries.nii"
+else
+    DoZ=$(opts_StringToBool "$DoZString")
+    BetaExtension="dscalar.nii"
+fi
 
 if [[ -L "$0" ]]
 then
@@ -243,7 +251,7 @@ if [[ "$WF" != "" ]] ; then
 else
   WFstr=""
 fi
-OutBeta="$DownSampleMNIFolder/${Subject}.${OutString}_${MethodStr}${WFstr}${RegString}.${LowResMesh}k_fs_LR.dtseries.nii"
+OutBeta="$DownSampleMNIFolder/${Subject}.${OutString}_${MethodStr}${WFstr}${RegString}.${LowResMesh}k_fs_LR.${BetaExtension}"
 OutputVolBeta=""
 if ((DoVol))
 then
@@ -269,7 +277,7 @@ OutputHippZMM=""
 if ((HippocampalOutput))
 then
     HippOutputPrefix="${Subject}.${OutString}_AtlasHipp"
-    OutputHippBeta="${HippDownSampleMNIFolder}/${HippOutputPrefix}_${MethodStr}${WFstr}.dtseries.nii"
+    OutputHippBeta="${HippDownSampleMNIFolder}/${HippOutputPrefix}_${MethodStr}${WFstr}.${BetaExtension}"
     if ((DoZ)); then
         OutputHippZ="${HippDownSampleMNIFolder}/${HippOutputPrefix}_${MethodStr}${WFstr}Z.dscalar.nii"
         OutputHippZMM="${HippDownSampleMNIFolder}/${HippOutputPrefix}_${MethodStr}${WFstr}ZMM.dscalar.nii"
@@ -305,7 +313,7 @@ fi
 
 #all arguments happen to be passed to matlab as strings anyway, so we don't need special handling on the script side -- can do argument lists for each matlab mode with the same code
 #SurfString and WRSmoothingSigma are optional to the matlab function (needed only for weighted), but we will always have it, so always providing it is simpler here
-matlab_argarray=("$tempname.input.txt" "$tempname.inputvn.txt" "$Method" "$tempname.params.txt" "$OutBeta" "SurfString" "$SurfString" "WRSmoothingSigma" "$WRSmoothingSigma" "Normalization" "$Normalization")
+matlab_argarray=("$tempname.input.txt" "$tempname.inputvn.txt" "$Method" "$tempname.params.txt" "$OutBeta" "SurfString" "$SurfString" "WRSmoothingSigma" "$WRSmoothingSigma" "MIGPMode" "$MIGPModeString")
 if [[ "$Method" != "single" ]]
 then
     matlab_argarray+=("GroupMaps" "$GroupMaps")

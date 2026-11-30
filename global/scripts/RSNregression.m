@@ -1,5 +1,5 @@
 function RSNregression(InputFile, InputVNFile, Method, ParamsFile, OutputBeta, varargin)
-    optional = myargparse(varargin, {'GroupMaps' 'tICAMM' 'VAWeightsName' 'VolInputFile' 'VolInputVNFile' 'VolCiftiTemplate' 'HippInputFile' 'HippInputVNFile' 'OutputHippBeta' 'OutputHippZ' 'OutputHippZMM' 'OldBias' 'OldVolBias' 'GoodBCFile' 'VolGoodBCFile' 'SpectraParams' 'OutputZ' 'OutputZMM' 'OutputVolBeta' 'OutputVolZ' 'OutputVolZMM' 'SurfString' 'ScaleFactor' 'WRSmoothingSigma' 'WF' 'Normalization'});
+    optional = myargparse(varargin, {'GroupMaps' 'tICAMM' 'VAWeightsName' 'VolInputFile' 'VolInputVNFile' 'VolCiftiTemplate' 'HippInputFile' 'HippInputVNFile' 'OutputHippBeta' 'OutputHippZ' 'OutputHippZMM' 'OldBias' 'OldVolBias' 'GoodBCFile' 'VolGoodBCFile' 'SpectraParams' 'OutputZ' 'OutputZMM' 'OutputVolBeta' 'OutputVolZ' 'OutputVolZMM' 'SurfString' 'ScaleFactor' 'WRSmoothingSigma' 'WF' 'MIGPMode'});
     %InputFile - text file containing filenames of timeseries to concatenate
     %InputVNFile - text file containing filenames of the variance maps of each input
     %GroupMaps - file name of maps to use as a template
@@ -27,7 +27,7 @@ function RSNregression(InputFile, InputVNFile, Method, ParamsFile, OutputBeta, v
     %SurfString - string, <leftsurf>@<rightsurf>, surfaces to use in weighted method for smoothing the alignment quality map
     %ScaleFactor - string representation of a number, multiply the input data by this factor before processing (to convert grand mean 10,000 data to % bold, use 0.01)
     %WRSmoothingSigma - string representation of a number, when using 'weighted' method, smooth the alignment quality map with this sigma (default 14, tuned for human data)
-    %Normalization - YES (default) standardizes spatial and temporal predictors. NO keeps their scale.
+    %MIGPMode - YES skips regression predictor normalization and disallows Z/ZMM outputs. Default: NO.
     %WF - number of Wishart Distributions for Wishart Filtering, set to zero to turn off (default)
  
     %if isdeployed()
@@ -60,14 +60,24 @@ function RSNregression(InputFile, InputVNFile, Method, ParamsFile, OutputBeta, v
         oldBC = ciftiopen(optional.OldBias, wbcommand);
     end
 
-    Normalization = optional.Normalization;
-    if isempty(Normalization)
-        Normalization = 'YES';
+    MIGPMode = optional.MIGPMode;
+    if isempty(MIGPMode)
+        MIGPMode = 'NO';
     end
-    if ~any(strcmp(Normalization, {'YES', 'NO'}))
-        error('Normalization must be YES or NO');
+    if ~any(strcmp(MIGPMode, {'YES', 'NO'}))
+        error('MIGPMode must be YES or NO');
     end
-    doNormalize = strcmp(Normalization, 'YES');
+    doMIGP = strcmp(MIGPMode, 'YES');
+    doNormalize = ~doMIGP;
+
+    if doMIGP
+        optional.OutputZ = '';
+        optional.OutputZMM = '';
+        optional.OutputHippZ = '';
+        optional.OutputHippZMM = '';
+        optional.OutputVolZ = '';
+        optional.OutputVolZMM = '';
+    end
 
     %tighten doVol detection to check if volume outputs are asked for?
     doVol = false;
@@ -228,8 +238,8 @@ function RSNregression(InputFile, InputVNFile, Method, ParamsFile, OutputBeta, v
                 LowDim = ciftiopen(LowDim, wbcommand);
                 %betaICAone = weightedDualRegression(LowDim.cdata, inputConcat, AreaWeights); 
                 %betaICA = weightedDualRegression(betaICAone, inputConcat, AreaWeights); 
-                betaICAone = weightedDualRegression(LowDim.cdata, inputConcat, AreaWeights, 0, doNormalize); %Always use WF=0
-                betaICA = weightedDualRegression(betaICAone, inputConcat, AreaWeights, 0,  doNormalize); %Always use WF=0
+                betaICAone = weightedDualRegression(LowDim.cdata, inputConcat, AreaWeights, 0, doNormalize);
+                betaICA = weightedDualRegression(betaICAone, inputConcat, AreaWeights, 0, doNormalize);
                 for j = 1:length(betaICA)
                     var(j) = atanh(corr(betaICA(j, :)', LowDim.cdata(j, :)')); %#ok<AGROW>
                 end
@@ -247,9 +257,11 @@ function RSNregression(InputFile, InputVNFile, Method, ParamsFile, OutputBeta, v
             
             %betaICAone = weightedDualRegression(GroupMapcii.cdata, inputConcat, AreaWeights .* ScaledAlignmentQuality);
             %[betaICA, NODEts] = weightedDualRegression(normalise(betaICAone), inputConcat, AreaWeights);
-            betaICAone = weightedDualRegression(GroupMapcii.cdata, inputConcat, AreaWeights .* ScaledAlignmentQuality, 0, doNormalize); %Always use WF=0
-            [betaICA, NODEts, inputConcat, DOF] = weightedDualRegression(betaICAone, inputConcat, AreaWeights, WF, doNormalize); %WF if requested only for the last spatial regression to avoid error propogation
-            
+            betaICAone = weightedDualRegression(GroupMapcii.cdata, inputConcat, AreaWeights .* ScaledAlignmentQuality, 0, doNormalize);
+            if doNormalize
+                betaICAone = normalise(betaICAone);
+            end
+            [betaICA, NODEts, inputConcat, DOF] = weightedDualRegression(betaICAone, inputConcat, AreaWeights, WF, doNormalize);
             if strcmp(Method, "tICA_weighted") % based on tICA/scripts/ComputeGroupTICA.m but for one subject as a group
                 NODEts=NODEts';
                 thisStart = 1;
@@ -294,18 +306,18 @@ function RSNregression(InputFile, InputVNFile, Method, ParamsFile, OutputBeta, v
                 % single regression
                 NODEts = tICAtcs';
                 %betaICA = ((pinv(normalise(NODEts)) * demean(inputConcat')))';
-                [betaICA, inputConcat, DOF] = temporalRegression(inputConcat,NODEts,WF, doNormalize);
+                [betaICA, inputConcat, DOF] = temporalRegression(inputConcat, NODEts, WF, doNormalize);
             end
         case 'dual'
             %[betaICA, NODEts] = weightedDualRegression(GroupMapcii.cdata, inputConcat, AreaWeights);
             [betaICA, NODEts, inputConcat, DOF] = weightedDualRegression(GroupMapcii.cdata, inputConcat, AreaWeights, WF, doNormalize);
-        case 'single'
+            case 'single'
             SpectraArray = textscan(optional.SpectraParams, '%s', 'Delimiter', {'@'});
             InputSpectraTS = SpectraArray{1}{1};
             NODEts=ciftiopen(InputSpectraTS, wbcommand);
             NODEts=NODEts.cdata';
             %betaICA = ((pinv(normalise(NODEts)) * demean(inputConcat')))';
-            [betaICA, inputConcat, DOF] = temporalRegression(inputConcat,NODEts,WF, doNormalize);
+            [betaICA, inputConcat, DOF] = temporalRegression(inputConcat, NODEts, WF, doNormalize);        
         otherwise
             error(['unrecognized method: "' Method '", use "weighted", "tICA_weighted", "dual", or "single"']);
     end
@@ -382,7 +394,6 @@ function RSNregression(InputFile, InputVNFile, Method, ParamsFile, OutputBeta, v
             hippWF=WF;
             warning('Wishart filtering with hippocampal outputs is experimental.');
         end
-        % function receives false for Normalization as NODEtsnorm is already normalized
         [HippbetaICA, hippInputConcat, hippDOF] = temporalRegression(hippInputConcat,NODEtsnorm,hippWF, false);
         if ~strcmp(optional.OutputHippBeta, '')
             %multiply by vn to get back to BC
@@ -419,8 +430,7 @@ function RSNregression(InputFile, InputVNFile, Method, ParamsFile, OutputBeta, v
         elseif WF>1
           volWF=1; %Reduce volWF to 1
         end
-        % function receives false for Normalization as NODEtsnorm is already normalized
-        [VolbetaICA, volInputConcat, DOF] = temporalRegression(volInputConcat,NODEtsnorm,volWF, false); 
+        [VolbetaICA, volInputConcat, DOF] = temporalRegression(volInputConcat,NODEtsnorm,volWF, doNormalize);
         if ~strcmp(optional.OutputVolBeta, '')
             %multiply by vn to get back to BC
             outVolTemplate.cdata = VolbetaICA .* repmat(vnvolmean, 1, size(VolbetaICA, 2));
@@ -477,14 +487,12 @@ end
 
 %function [betaMaps, mapTimeseries] = weightedDualRegression(SpatialMaps, Timeseries, Weights)
 function [betaMaps, mapTimeseries, OutDenseTimeseries, DOF] = weightedDualRegression(SpatialMaps, Timeseries, Weights,WF, doNormalize)
-    if doNormalize
-        SpatialMaps = normalise(SpatialMaps);
-    end
+
     DesignWeights = repmat(sqrt(Weights), 1, size(SpatialMaps, 2));
     DenseWeights = repmat(sqrt(Weights), 1, size(Timeseries, 2));
     mapTimeseries = demean((pinv(demean(SpatialMaps .* DesignWeights)) * (demean(Timeseries .* DenseWeights)))');
     %betaMaps = ((pinv(normalise(mapTimeseries)) * demean(Timeseries')))';
-    [betaMaps, OutDenseTimeseries, DOF] = temporalRegression(Timeseries,mapTimeseries,WF,doNormalize);
+    [betaMaps, OutDenseTimeseries, DOF] = temporalRegression(Timeseries, mapTimeseries, WF, doNormalize);
 end
 
 function [betaMaps, OutDenseTimeseries, DOF] = temporalRegression(DenseTimeseries,DesignTimeseries,WF,doNormalize)
