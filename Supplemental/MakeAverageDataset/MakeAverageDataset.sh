@@ -189,11 +189,7 @@ else
 	SpecRegSTRING=".${RegName}"
 fi
 
-# Naming Conventions
-DownSampleFolderNames=""
-for LowResMesh in ${LowResMeshes} ; do
-	DownSampleFolderNames=`echo "${DownSampleFolderNames}fsaverage_LR${LowResMesh}k "`
-done
+
 T1wName="T1w_restore"
 T2wName="T2w_restore"
 wmparc="wmparc"
