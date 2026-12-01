@@ -554,8 +554,10 @@ for Mesh in ${HighResMesh} ${LowResMeshes} ; do
 			rm ${MNIFolder}/${Subject}.midthickness${RegSTRING}_va.${Mesh}k_fs_LR.dscalar.nii
 		done
 	else
-		MNIFolder="${StudyFolder}/${Subject}/MNINonLinear/fsaverage_LR${Mesh}k"
-		rm ${MNIFolder}/${Subject}.midthickness${RegSTRING}_va.${Mesh}k_fs_LR.dscalar.nii
+		for Subject in ${Subjlist} ; do
+			MNIFolder="${StudyFolder}/${Subject}/MNINonLinear/fsaverage_LR${Mesh}k"
+			rm ${MNIFolder}/${Subject}.midthickness${RegSTRING}_va.${Mesh}k_fs_LR.dscalar.nii
+		done
 	fi
 
 	# Compute vertex areas for the group average midthickness surface (in MNI space)
