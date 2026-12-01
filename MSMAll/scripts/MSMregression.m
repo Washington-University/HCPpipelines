@@ -184,9 +184,6 @@ if (length(Method) > 2) && strcmp(Method(3),'Z')
         Z(t<0) = norminv(tcdf(t(t<0),dof));
         OutVol.cdata = Z;
     end
-    if ~strcmp(VolParams,'NO')
-        OutVol.cdata = ((((VolbetaICA-repmat(betaICAmean,length(VolbetaICA),1))./repmat(betaICAstd,length(VolbetaICA),1)).*repmat(GMstd,length(VolbetaICA),1))+repmat(GMmean,length(VolbetaICA),1));        
-    end
 end
 
 if (length(Method) > 2) && strcmp(Method(3),'N')
