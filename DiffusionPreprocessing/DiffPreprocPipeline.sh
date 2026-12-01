@@ -462,9 +462,7 @@ log_Msg "post_eddy_cmd: ${post_eddy_cmd[*]}"
 
 # Clean up diffusion files in raw space for longitudinal runs
 if (( IsLongitudinal )); then 
-    for folder in rawdata topup eddy data; do
-        rm -rf "${StudyFolder}/${Session}/${DWIName}/${folder}"
-    done
+    rm -rf "${StudyFolder}/${DWIName}"
 fi
 
 log_Msg "Completed!"
