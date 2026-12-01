@@ -234,7 +234,13 @@ case "${HippocampalOutput}" in
         ;;
 esac
 
-
+case "${VolumeBasedProcessing}" in
+    YES|NO)
+        ;;
+    *)
+        log_Err_Abort "--vba must be YES or NO. Got '${VolumeBasedProcessing}'"
+        ;;
+esac
 ########################################## MAIN #########################################
 
 # Determine locations of necessary directories (using expected naming convention)

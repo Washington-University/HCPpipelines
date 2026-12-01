@@ -30,10 +30,10 @@ usage() {
 	echo
 	echo "--lvl3fsf-mode=<CUSTOM, GROUP_MEAN>"
 	echo "     GROUP_MEAN (default) requires a single-group mean FSF template and sizes"
-	echo "     CUSTOM uses the design supplied via --lvl3fsf."
 	echo "     the design to the number of subjects in --subjectlist."
+	echo "     CUSTOM uses the design supplied via --lvl3fsf."
 	echo
-  echo "--lvl2task=<LevelTwofMRIName>"
+	echo "--lvl2task=<LevelTwofMRIName>"
 	echo "--lvl2fsf=<LevelTwofsfName>"
 	echo "--prefixanalysisname=<PrefixAnalysisName>"
 	echo "     Prefix for output folder name, turn off with NONE"

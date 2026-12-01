@@ -271,7 +271,7 @@ for Analysis in ${Analyses} ; do
 			StatInputExtension="nii"
 		fi
 		# Check if Level2 outputs are present, else throw error
-        LevelTwoFEATDir="${ResultsFolder}/${LevelTwofMRIName}/${LevelTwofsfName}${TemporalFilterString}${SmoothingString}_level2${RegString}${ProcSTRING}${LowPassSTRING}${ParcellationString}.feat"		
+		LevelTwoFEATDir="${ResultsFolder}/${LevelTwofMRIName}/${LevelTwofsfName}${TemporalFilterString}${SmoothingString}_level2${RegString}${ProcSTRING}${LowPassSTRING}${ParcellationString}.feat"		
 		## Check for Contrasts.txt file in feat directory
 		if [ ! -e "${LevelTwoFEATDir}/Contrasts.txt" ]; then
 			# file is missing, write cope number and contrast name to log

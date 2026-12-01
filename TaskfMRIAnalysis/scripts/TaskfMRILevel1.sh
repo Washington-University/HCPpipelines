@@ -156,7 +156,7 @@ fi
 if [ "$VolumeBasedProcessing" = "YES" ] ; then
 	runVolume=true;
 	log_Msg "MAIN: DETERMINE_ANALYSES: Volume Analysis requested"
-        if [ ${FinalSmoothingFWHM} -eq 0 ] ; then
+        if [ ${FinalSmoothingFWHM} == 0 ] ; then
 	      runDense=false;
 	      log_Msg "MAIN: DETERMINE_ANALYSES: Requested Zero Final Smoothing, Running Unsmoothed Volume Analysis Only"
 	fi
@@ -320,7 +320,7 @@ cp ${LevelOneFsfFile} ${FEATDir}/design.fsf
 # Change the highpass filter string to the desired highpass filter
 log_Msg "MAIN: MAKE_DESIGNS: Change design.fsf: Set highpass filter string to the desired highpass filter to ${TemporalFilter}"
 sed -i -e "s|^set fmri(paradigm_hp) .*|set fmri(paradigm_hp) ${TemporalFilter}|" ${FEATDir}/design.fsf
-if [ ${TemporalFilter} -eq -1 ] ; then
+if [ ${TemporalFilter} == -1 ] ; then
   sed -i -e "s|set fmri(temphp_yn) 1|set fmri(temphp_yn) 0|g" ${FEATDir}/design.fsf
   sed -i -e "s|^\(set fmri(tempfilt_yn[0-9])\) 1|\1 0|g" ${FEATDir}/design.fsf  
 fi
@@ -337,7 +337,7 @@ sed -i -e "s|^set fmri(outputdir) .*|set fmri(outputdir) \"${FEATDir}\"|" ${FEAT
 fsfnpts=`grep "set fmri(npts)" ${FEATDir}/design.fsf | cut -d " " -f 3 | sed 's|"||g'`;
 
 # Ensure number of time points in fsf matches time series image
-if [ "$fsfnpts" -eq "$npts" ] ; then
+if [ "$fsfnpts" == "$npts" ] ; then
 	log_Msg "MAIN: MAKE_DESIGNS: Change design.fsf: Scan length matches number of timepoints in template.fsf: ${fsfnpts}"
 else
 	log_Msg "MAIN: MAKE_DESIGNS: Change design.fsf: Warning! Scan length does not match template.fsf!"
@@ -356,7 +356,7 @@ grep -e 'fmri(custom' < ${FEATDir}/design.fsf | while read line; do
 	# Find length (number of lines) for EV, assuming path to EVs is relative to $FEATDir
 	count=`awk '{ if ($3 != 0) print $0 }' ${FEATDir}/$ev |wc -l`;
 
-	if [ $count -eq 0 ]; # if EV is empty
+	if [ $count == 0 ]; # if EV is empty
 	then
 		# Change the EV shape to Empty EV shape
 		# set fmri(shape2) 3  # custom 3-column
@@ -415,7 +415,7 @@ fi
 
 ### Apply spatial smoothing to cerebral-cortex CIFTI dense analysis
 if $runDense ; then
-	if [ "$FinalSmoothingFWHM" -gt "$OriginalSmoothingFWHM" ] ; then
+	if [ "$FinalSmoothingFWHM > "$OriginalSmoothingFWHM" ] ; then
 		# Some smoothing was already conducted in fMRISurface Pipeline. To reach the desired
 		# total level of smoothing, the additional spatial smoothing added here must be reduced
 		# by the original smoothing applied earlier
@@ -426,7 +426,7 @@ if $runDense ; then
 		log_Msg "MAIN: SMOOTH_OR_PARCELLATE: SMOOTH_CIFTI: Applying additional surface smoothing to cerebral-cortex CIFTI dense data"
 		${CARET7DIR}/wb_command -cifti-smoothing ${ResultsFolder}/${LevelOnefMRIName}/${LevelOnefMRIName}_Atlas${RegString}${ProcSTRING}.dtseries.nii ${AdditionalSigma} ${AdditionalSigma} COLUMN ${ResultsFolder}/${LevelOnefMRIName}/${LevelOnefMRIName}_Atlas${SmoothingString}${RegString}${ProcSTRING}.dtseries.nii -left-surface ${DownSampleFolder}/${Subject}.L.midthickness${RegString}.${LowResMesh}k_fs_LR.surf.gii -right-surface ${DownSampleFolder}/${Subject}.R.midthickness${RegString}.${LowResMesh}k_fs_LR.surf.gii
 	else
-		if [ "$FinalSmoothingFWHM" -eq "$OriginalSmoothingFWHM" ]; then
+		if [ "$FinalSmoothingFWHM" == "$OriginalSmoothingFWHM" ]; then
 			log_Msg "MAIN: SMOOTH_OR_PARCELLATE: SMOOTH_CIFTI: No additional surface smoothing requested for CIFTI Dense data"
 		else
 			log_Msg "MAIN: SMOOTH_OR_PARCELLATE: SMOOTH_CIFTI: WARNING: For CIFTI Dense data, the surface smoothing requested \($FinalSmoothingFWHM\) is LESS than the surface smoothing already applied \(${OriginalSmoothingFWHM}\)."
@@ -439,7 +439,7 @@ fi
 ### Apply spatial smoothing to hippocampal CIFTI dense analysis
 if $runHippocampus
 then
-    if [[ "$FinalSmoothingFWHM" -gt "$OriginalSmoothingFWHM" ]] ; then
+    if [[ "$FinalSmoothingFWHM" > "$OriginalSmoothingFWHM" ]] ; then
         AdditionalSmoothingFWHM=$(echo "sqrt(($FinalSmoothingFWHM ^ 2) - ($OriginalSmoothingFWHM ^ 2))" | bc -l)
 
         AdditionalSigma=$(echo "$AdditionalSmoothingFWHM / (2 * sqrt(2 * l(2)))" | bc -l)
@@ -455,8 +455,7 @@ then
             -surface HIPPOCAMPUS_DENTATE_LEFT "${HippDownSampleFolder}/${Subject}.L.dentate_midthickness.${HippMesh}.surf.gii" \
             -surface HIPPOCAMPUS_DENTATE_RIGHT "${HippDownSampleFolder}/${Subject}.R.dentate_midthickness.${HippMesh}.surf.gii"
     else
-        if [[ "$FinalSmoothingFWHM" -eq "$OriginalSmoothingFWHM" ]]; then
-            log_Msg "MAIN: SMOOTH_HIPPOCAMPUS: No additional hippocampal smoothing requested"
+		if [[ $(echo "$FinalSmoothingFWHM > $OriginalSmoothingFWHM" | bc) == 1 ]]; then            log_Msg "MAIN: SMOOTH_HIPPOCAMPUS: No additional hippocampal smoothing requested"
         else
             log_Msg "MAIN: SMOOTH_OR_PARCELLATE: SMOOTH_CIFTI: WARNING: For CIFTI Dense data, the surface smoothing requested \($FinalSmoothingFWHM\) is LESS than the surface smoothing already applied \(${OriginalSmoothingFWHM}\)."
             log_Msg "MAIN: SMOOTH_OR_PARCELLATE: SMOOTH_CIFTI: Continuing analysis with ${OriginalSmoothingFWHM} of total surface smoothing."
@@ -467,7 +466,7 @@ fi
 
 ### Apply spatial smoothing to volume analysis
 if $runVolume ; then
-        if [ ${FinalSmoothingFWHM} -eq 0 ] ; then
+        if [ ${FinalSmoothingFWHM} == 0 ] ; then
 	    log_Msg "MAIN: SMOOTH_OR_PARCELLATE: SMOOTH_NIFTI: Zero Smoothing Requested, Don't Smooth"
 	    SmoothedDilatedResultFile=${FEATDir}/${LevelOnefMRIName}${ProcSTRING}${SmoothingString}_dilMrim
             imcp ${ResultsFolder}/${LevelOnefMRIName}/${LevelOnefMRIName}${ProcSTRING} ${SmoothedDilatedResultFile}
