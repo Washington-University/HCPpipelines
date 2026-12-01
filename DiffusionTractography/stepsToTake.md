@@ -1,5 +1,5 @@
 Before running anything if you want to do group:
-Applywarp the relevant files into the correct space. Files absolutely needed: wmparc T1w_restore_1.25.nii.gz, brainmask_fs
+Resample the relevant files to diffusion resolution in nonlinear space.  Minimum required files: wmparc_1.25.nii.gz, T1w_restore_1.25.nii.gz, and brainmask_fs_1.25.nii.gz (if the diffusion resolution is 1.25).
 Ex:
     TrajectorySpaceFolder="${StudyFolder}/${Subject}/${volspace}"
     ${FSLDIR}/bin/flirt -interp spline -in "$TrajectorySpaceFolder"/"$T1wImage".nii.gz -ref "$TrajectorySpaceFolder"/"$T1wImage".nii.gz -applyisoxfm "$DiffusionResolution" -out "$TrajectorySpaceFolder"/"$T1wImage"_"$DiffusionResolution"
