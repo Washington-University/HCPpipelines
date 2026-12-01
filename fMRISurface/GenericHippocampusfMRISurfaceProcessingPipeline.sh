@@ -1,9 +1,5 @@
 #!/bin/bash
 
-# Requirements for this script
-# installed versions of: FSL, Connectome Workbench (wb_command)
-# environment: HCPPIPEDIR, FSLDIR, CARET7DIR
-
 ########################################## PIPELINE OVERVIEW ##########################################
 
 # This script maps fMRI data to the left and right hippocampus and dentate gyrus,
@@ -60,11 +56,6 @@ opts_AddOptional '--target_mesh' 'TargetMesh' 'string' "target mesh resolution. 
 
 opts_ParseArguments "$@"
 
-if ((pipedirguessed))
-then
-    log_Err_Abort "HCPPIPEDIR is not set; first source your edited copy of Examples/Scripts/SetUpHCPPipeline.sh"
-fi
-
 opts_ShowValues
 
 "${HCPPIPEDIR}/show_version"
@@ -77,8 +68,6 @@ log_Check_Env_Var HCPPIPEDIR
 log_Check_Env_Var FSLDIR
 log_Check_Env_Var CARET7DIR
 log_Check_Env_Var HCPPIPEDIR_fMRISurf
-
-HCPPIPEDIR_fMRISurf="${HCPPIPEDIR}/fMRISurface/scripts"
 
 # ------------------------------------------------------------------------------
 # Parse command-line options
@@ -114,6 +103,11 @@ fi
 
 if [[ "${doGoodVoxels}" != "YES" && "${doGoodVoxels}" != "NO" ]]; then
     log_Err_Abort "Invalid --goodvoxel value '${doGoodVoxels}'. Use YES or NO."
+fi
+
+if ((pipedirguessed))
+then
+    log_Err_Abort "HCPPIPEDIR is not set; first source your edited copy of Examples/Scripts/SetUpHCPPipeline.sh"
 fi
 
 log_Msg "Selected fMRI file: ${VolumefMRI}"
