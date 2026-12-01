@@ -45,8 +45,6 @@ opts_AddOptional '--fnirtconfig' 'FNIRTConfig' 'file' 'FNIRT configuration file'
 
 opts_AddOptional '--brainextract' 'BrainExtract' 'string' 'EXVIVO or INVIVO (default)' "INVIVO"
 
-opts_AddOptional '--edgesigma' 'EdgeSigma' 'float' 'edge sigma (mm) for EXVIVO' "0.01"
-
 opts_AddOptional '--betcenter' 'BetCenter' 'string' 'x,y,z' ""
 
 opts_AddOptional '--betradius' 'BetRadius' 'float' 'radius in mm' "75"
