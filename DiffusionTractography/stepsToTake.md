@@ -7,7 +7,7 @@ Ex:
 
     ${FSLDIR}/bin/applywarp --rel --interp=nn -i ${StudyFolder}/${Subject}/T1w/wmparc_1mm.nii.gz -r "$TrajectorySpaceFolder"/"$T1wImage"_"$DiffusionResolution" --warp="$TrajectorySpaceFolder"/xfms/acpc_dc2standard -o "$TrajectorySpaceFolder"/"$wmparc"_"$DiffusionResolution"
 
-     ${FSLDIR}/bin/applywarp --interp=trilinear -i ${StudyFolder}/${Subject}/T1w/brainmask_fs.nii.gz -w "$TrajectorySpaceFolder"/xfms/acpc_dc2standard -r "$TrajectorySpaceFolder"/"$wmparc"_"$DiffusionResolution" -o "$TrajectorySpaceFolder"/brainmask_fs_1.25.nii.gz
+     ${FSLDIR}/bin/applywarp --interp=trilinear -i ${StudyFolder}/${Subject}/T1w/brainmask_fs.nii.gz -w "$TrajectorySpaceFolder"/xfms/acpc_dc2standard -r "$TrajectorySpaceFolder"/"$wmparc"_"$DiffusionResolution" -o "$TrajectorySpaceFolder"/brainmask_fs_"$DiffusionResolution".nii.gz
 
 Then average the files running makeAverageDataset, see the sample script for example.
 Then open workbench and threshold the brainmask_fs to get rid of artifacts.
