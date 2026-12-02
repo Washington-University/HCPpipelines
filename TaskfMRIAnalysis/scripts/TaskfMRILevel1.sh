@@ -415,7 +415,7 @@ fi
 
 ### Apply spatial smoothing to cerebral-cortex CIFTI dense analysis
 if $runDense ; then
-	if [ "$FinalSmoothingFWHM > "$OriginalSmoothingFWHM" ] ; then
+	if [ "$FinalSmoothingFWHM -gt "$OriginalSmoothingFWHM" ] ; then
 		# Some smoothing was already conducted in fMRISurface Pipeline. To reach the desired
 		# total level of smoothing, the additional spatial smoothing added here must be reduced
 		# by the original smoothing applied earlier
