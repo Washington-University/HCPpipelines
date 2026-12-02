@@ -198,7 +198,7 @@ ribbon="ribbon"
 # BuildPaths / Make Folders
 log_Msg "Build Paths / Make Folders"
 CommonFolder="${StudyFolder}/${GroupAverageName}"
-#WARNING: do not include a trailing slash on elements, we do string manipulation below
+#WARNING: do not include a trailing slash on elements, we special-case "MNINonLinear" below
 Atlas=("MNINonLinear" "MMORFNonLinear")
 
 if [ ! -e ${CommonFolder} ] ; then
