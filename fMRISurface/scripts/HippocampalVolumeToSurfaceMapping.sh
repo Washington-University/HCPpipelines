@@ -1,4 +1,4 @@
-#!/bin/bash 
+#!/bin/bash
 
 # Combines functionality from RibbonVolumeToSurfaceMapping.sh and CreateDenseTimeseries.sh.
 
@@ -160,6 +160,7 @@ for Structure in hipp dentate; do
                 wb_command -volume-to-surface-mapping "${WorkingDirectory}/${Session}.${Map}.nii.gz" "${MidSurface}" "${NativeMetric}" \
                     -ribbon-constrained "${InnerSurface}" "${OuterSurface}" -volume-roi "${WorkingDirectory}/${Prefix}_goodvoxels.nii.gz" -dilate-missing ${dilation_dist} -nearest
 
+                # Match RibbonVolume... behavior of generating both mappings of mean/cov
                 # Map all ribbon voxels for comparison with the good-voxel map.
                 wb_command -volume-to-surface-mapping "${WorkingDirectory}/${Session}.${Map}.nii.gz" "${MidSurface}" "${NativeAllMetric}" \
                     -ribbon-constrained "${InnerSurface}" "${OuterSurface}" -dilate-missing ${dilation_dist} -nearest
@@ -167,6 +168,7 @@ for Structure in hipp dentate; do
                 wb_command -volume-to-surface-mapping "${WorkingDirectory}/${Session}.${Map}.nii.gz" "${MidSurface}" "${NativeMetric}" \
                     -ribbon-constrained "${InnerSurface}" "${OuterSurface}" -dilate-missing ${dilation_dist} -nearest
 
+                # Emulate second mean/cov outputs of RibbonVolume... without trying to use a possibly-nonexistent goodvoxels file
                 # Reuse the all-ribbon mapping before applying extra dilation.
                 cp "${NativeMetric}" "${NativeAllMetric}"
             fi
