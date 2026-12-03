@@ -107,6 +107,7 @@ fi
 # Load function libraries
 source "${HCPPIPEDIR}/global/scripts/debug.shlib" "$@"    # Debugging functions; also sources log.shlib
 source "${HCPPIPEDIR}/global/scripts/newopts.shlib" "$@"  # Command line option functions
+source "${HCPPIPEDIR}/global/scripts/portable_copy.shlib" "$@"     # Portable copy function
 
 #compatibility, repeatable option
 if (($# > 0))
@@ -435,15 +436,8 @@ if (( ! IsLongitudinal )); then
     "${eddy_cmd[@]}"
 else #portably copy cross-sectional output to longitudinal session
     log_Msg "Longitudinal mode, copying cross-sectional output of Pre-Eddy and Eddy steps to longitudinal session"
-    cp -rfL "$StudyFolder/$Session/${DWIName}/." "$StudyFolder/$SessionLong/${DWIName}"
-    cp -rfL "$StudyFolder/$Session/T1w/${DWIName}/." "$StudyFolder/$SessionLong/T1w/${DWIName}"
-
-    #portably copy timestamps from cross-sectional to longitudinal session
-    for folder in "${DWIName}" "T1w/${DWIName}"; do
-        src="$StudyFolder/$Session/$folder"
-        dest="$StudyFolder/$SessionLong/$folder"
-        for file in $(cd "$src" && find -L . -type f | sed 's|^\./||'); do touch -c -r "$src/$file" "$dest/$file"; done
-    done
+    portable_copy_with_timestamps "$StudyFolder/$Session/${DWIName}" "$StudyFolder/$SessionLong/${DWIName}"
+    portable_copy_with_timestamps "$StudyFolder/$Session/T1w/${DWIName}" "$StudyFolder/$SessionLong/T1w/${DWIName}"
     chmod -R +w "$StudyFolder/$SessionLong/${DWIName}" "$StudyFolder/$SessionLong/T1w/${DWIName}"
 fi
 

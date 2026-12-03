@@ -11,6 +11,7 @@ fi
 source "$HCPPIPEDIR/global/scripts/newopts.shlib" "$@"
 source "$HCPPIPEDIR/global/scripts/debug.shlib" "$@"
 source "$HCPPIPEDIR/global/scripts/tempfiles.shlib" "$@"
+source "$HCPPIPEDIR/global/scripts/portable_copy.shlib"
 
 opts_SetScriptDescription "calculate the receive bias field for a scanner
 
@@ -140,7 +141,7 @@ then
             --out="$WD"/gradunwarpout.nii.gz \
             --owarp="$WD"/gradunwarpfield.nii.gz
     else #copy the outputs over
-        cp "$WDCross"/gradunwarpfield.nii.gz "$WDCross"/gradunwarpin.nii.gz "$WDCross"/gradunwarpout.nii.gz "$WD"/
+        portable_copy_with_timestamps "$WDCross"/gradunwarpfield.nii.gz "$WDCross"/gradunwarpin.nii.gz "$WDCross"/gradunwarpout.nii.gz "$WD"/
     fi
     gradxfmargs=(-warp "$WD"/gradunwarpfield.nii.gz -fnirt "$WD"/gradunwarpin.nii.gz)
 fi
@@ -158,7 +159,7 @@ then
             cp "$headcoil" "$WD"/headcoil.nii.gz
         fi
     else
-        cp "$WDCross"/bodycoil.nii.gz "$WDCross"/headcoil.nii.gz "$WD"/
+        portable_copy_with_timestamps "$WDCross"/bodycoil.nii.gz "$WDCross"/headcoil.nii.gz "$WD"/
     fi
 
     function ReuseBBRLongitudinal {
@@ -279,7 +280,7 @@ else
             cp "$nopsnimage" "$WD"/nopsnimage.nii.gz
         fi
     else
-        cp "$WDCross"/psnimage.nii.gz "$WDCross"/nopsnimage.nii.gz "$WD"/
+        portable_copy_with_timestamps "$WDCross"/psnimage.nii.gz "$WDCross"/nopsnimage.nii.gz "$WD"/
     fi
 
     if (( IsLongitudinal )); then

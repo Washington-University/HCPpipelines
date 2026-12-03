@@ -29,6 +29,7 @@ source "${HCPPIPEDIR}/global/scripts/debug.shlib" "$@"
 source "$HCPPIPEDIR/global/scripts/newopts.shlib" "$@"
 source "${HCPPIPEDIR}/global/scripts/processingmodecheck.shlib"  # Check processing mode requirements
 source "${HCPPIPEDIR}/global/scripts/fsl_version.shlib"          # Functions for getting FSL version
+source "${HCPPIPEDIR}/global/scripts/portable_copy.shlib"        # Function for portable copy
 g_matlab_default_mode=1
 
 FIELDMAP_METHOD_OPT="FIELDMAP"
@@ -803,7 +804,7 @@ if [ "$RunMode" -lt 2 ] ; then
             elif [ "$fname" == "${NameOffMRI}_orig_nonlin.nii.gz" -o "$fname" == "${NameOffMRI}_nonlin.nii.gz" ]; then
                 continue
             else
-                cp -rL "$fd" "$fMRIFolderLong/"
+                portable_copy_with_timestamps "$fd" "$fMRIFolderLong/$fname"
                 chmod -R +w "$fMRIFolderLong/"
             fi
         done
