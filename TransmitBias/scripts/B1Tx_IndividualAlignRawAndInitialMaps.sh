@@ -11,6 +11,7 @@ fi
 source "$HCPPIPEDIR/global/scripts/newopts.shlib" "$@"
 source "$HCPPIPEDIR/global/scripts/debug.shlib" "$@"
 source "$HCPPIPEDIR/global/scripts/tempfiles.shlib" "$@"
+source "$HCPPIPEDIR/global/scripts/portable_copy.shlib"
 
 opts_SetScriptDescription "align B1Tx and myelin-related scans"
 opts_AddMandatory '--study-folder' 'StudyFolder' 'path' "folder containing all subjects"
@@ -88,7 +89,7 @@ if (( IsLongitudinal )); then
     for file in gradunwarpin.nii.gz gradunwarpout.nii.gz gradunwarpfield.nii.gz B1Tx_mag.nii.gz B1Tx_phase_raw.nii.gz B1Tx_mag_RC.nii.gz
     do 
         if [ -f "$B1TxFolderCross/$file" ]; then 
-            cp "$B1TxFolderCross"/"$file" "$WorkingDIR"/
+            portable_copy_with_timestamps "$B1TxFolderCross"/"$file" "$WorkingDIR"/
         fi
     done
 else 

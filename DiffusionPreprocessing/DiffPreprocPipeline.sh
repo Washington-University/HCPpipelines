@@ -107,6 +107,7 @@ fi
 # Load function libraries
 source "${HCPPIPEDIR}/global/scripts/debug.shlib" "$@"    # Debugging functions; also sources log.shlib
 source "${HCPPIPEDIR}/global/scripts/newopts.shlib" "$@"  # Command line option functions
+source "${HCPPIPEDIR}/global/scripts/portable_copy.shlib" "$@"     # Portable copy function
 
 #compatibility, repeatable option
 if (($# > 0))
@@ -433,10 +434,11 @@ if (( ! IsLongitudinal )); then
 
     log_Msg "eddy_cmd: ${eddy_cmd[*]}"
     "${eddy_cmd[@]}"
-else #copy cross-sectional output to longitudinal session
+else #portably copy cross-sectional output to longitudinal session
     log_Msg "Longitudinal mode, copying cross-sectional output of Pre-Eddy and Eddy steps to longitudinal session"
-    cp -rf "$StudyFolder/$Session/Diffusion" "$StudyFolder/$SessionLong/Diffusion"
-    cp -rf "$StudyFolder/$Session/T1w/Diffusion" "$StudyFolder/$SessionLong/T1w/Diffusion"
+    portable_copy_with_timestamps "$StudyFolder/$Session/${DWIName}" "$StudyFolder/$SessionLong/${DWIName}"
+    portable_copy_with_timestamps "$StudyFolder/$Session/T1w/${DWIName}" "$StudyFolder/$SessionLong/T1w/${DWIName}"
+    chmod -R +w "$StudyFolder/$SessionLong/${DWIName}" "$StudyFolder/$SessionLong/T1w/${DWIName}"
 fi
 
 #PostEddy step must be run on longitudinal session rather than copied from cross-sectional.
@@ -462,7 +464,9 @@ log_Msg "post_eddy_cmd: ${post_eddy_cmd[*]}"
 
 # Clean up diffusion files in raw space for longitudinal runs
 if (( IsLongitudinal )); then 
-    rm -rf "${StudyFolder}/${DWIName}"
+    for folder in rawdata topup eddy data; do
+        rm -rf "${StudyFolder}/${Session}/${DWIName}/${folder}"
+    done
 fi
 
 log_Msg "Completed!"

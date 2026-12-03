@@ -11,6 +11,7 @@ fi
 source "$HCPPIPEDIR/global/scripts/newopts.shlib" "$@"
 source "$HCPPIPEDIR/global/scripts/debug.shlib" "$@"
 source "$HCPPIPEDIR/global/scripts/tempfiles.shlib" "$@"
+source "$HCPPIPEDIR/global/scripts/portable_copy.shlib" 
 
 opts_SetScriptDescription "align AFI and myelin-related scans"
 
@@ -105,7 +106,7 @@ if (( IsLongitudinal )); then
     for file in AFI_orig.nii.gz AFI_orig_gdc_warp.nii.gz AFI_orig_gdc.nii.gz
     do 
         if [[ -f "$AFIFolderCross/$file" ]]; then 
-            cp "$AFIFolderCross"/"$file" "$AFIFolder"/
+            portable_copy_with_timestamps "$AFIFolderCross"/"$file" "$AFIFolder"/
         fi
     done
 else
@@ -135,7 +136,7 @@ then
             -var AFI "$AFIFolder"/AFI_orig_gdc.nii.gz \
             -var receive "$biasresamp" -repeat
     else
-        cp "$AFIFolderCross"/AFI_orig_gdc_RC.nii.gz "$AFIFolder"/
+        portable_copy_with_timestamps "$AFIFolderCross"/AFI_orig_gdc_RC.nii.gz "$AFIFolder"/
     fi
 
     useAFI="$AFIFolder"/AFI_orig_gdc_RC.nii.gz

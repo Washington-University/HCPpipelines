@@ -41,6 +41,7 @@ source "$HCPPIPEDIR/global/scripts/newopts.shlib" "$@"
 source "$HCPPIPEDIR/global/scripts/debug.shlib" "$@"
 source "$HCPPIPEDIR/global/scripts/fsl_version.shlib" "$@"        # Functions for getting FSL version
 source "$HCPPIPEDIR/global/scripts/processingmodecheck.shlib" "$@"
+source "$HCPPIPEDIR/global/scripts/portable_copy.shlib" "$@"      # Function for portable file/dir copy
 
 opts_SetScriptDescription "ReApplyFix Pipeline for MultiRun ICA+FIX"
 
@@ -199,7 +200,7 @@ function copy_to_longitudinal()
 	local file files_to_copy="Movement_Regressors_demean.txt ReclassifyAsNoise.txt ReclassifyAsSignal.txt"
 	mkdir -p "$T"
 	for file in $files_to_copy; do
-		cp "$S"/"$file" "$T"/
+		portable_copy_with_timestamps "$S"/"$file" "$T"/
 	done
 
 	local ICADir="$S/${ConcatName}_hp$HighPass.ica"
@@ -210,7 +211,7 @@ function copy_to_longitudinal()
 	.fix Noise.txt Signal.txt ReclassifyAsNoise.txt ReclassifyAsSignal.txt"
 	for file in $mandatory_files_to_copy; do
 		if [ -f "$ICADir/$file" ]; then
-			cp "$ICADir"/"$file" "$ICADirLong"/
+			portable_copy_with_timestamps "$ICADir"/"$file" "$ICADirLong"/
 		else
 			log_Err_Abort "$file not found in $ICADir, a successfully completed MR+FIX and PostFix run is required before running this script"
 		fi
@@ -219,23 +220,23 @@ function copy_to_longitudinal()
 	optional_files_to_copy="hand_labels_noise.txt HandNoise.txt HandSignal.txt"
 	for file in $optional_files_to_copy; do
 		if [ -f "$ICADir/$file" ]; then
-			cp "$ICADir"/"$file" "$ICADirLong"/
+			portable_copy_with_timestamps "$ICADir"/"$file" "$ICADirLong"/
 		fi
 	done
 
 	mkdir -p "$ICADirLong/mc"
-	cp "$ICADir/mc/prefiltered_func_data_mcf_conf.nii.gz" "$ICADirLong"/mc/
-	cp "$ICADir/mc/prefiltered_func_data_mcf_conf_hp.nii.gz" "$ICADirLong"/mc/
-	cp "$ICADir/mc/prefiltered_func_data_mcf.par" "$ICADirLong"/mc/
+	portable_copy_with_timestamps "$ICADir/mc/prefiltered_func_data_mcf_conf.nii.gz" "$ICADirLong"/mc/
+	portable_copy_with_timestamps "$ICADir/mc/prefiltered_func_data_mcf_conf_hp.nii.gz" "$ICADirLong"/mc/
+	portable_copy_with_timestamps "$ICADir/mc/prefiltered_func_data_mcf.par" "$ICADirLong"/mc/
 
 	mkdir -p "$ICADirLong"/fix/
-	cp "$ICADir"/fix/features.csv "$ICADirLong"/fix/
+	portable_copy_with_timestamps "$ICADir"/fix/features.csv "$ICADirLong"/fix/
 
 	files_to_copy="eigenvalues_percent ICAVolumeSpace.txt melodic_FTmix melodic_FTmix.sdseries.nii \
 		melodic_ICstats melodic_mix melodic_mix.sdseries.nii melodic_Tmodes melodic_unmix"
 	mkdir -p "$ICADirLong"/filtered_func_data.ica
 	for file in $files_to_copy; do
-		cp "$ICADir"/filtered_func_data.ica/"$file" "$ICADirLong"/filtered_func_data.ica/
+		portable_copy_with_timestamps "$ICADir"/filtered_func_data.ica/"$file" "$ICADirLong"/filtered_func_data.ica/
 	done
 
 	#copy for individual fMRI runs
@@ -243,7 +244,7 @@ function copy_to_longitudinal()
 		S="$StudyFolder/$SessionCross/MNINonLinear/Results/$fmri"
 		T="$StudyFolder/$SessionLong/MNINonLinear/Results/$fmri"
 		mkdir -p "$T"/"$fmri"_hp"$HighPass".ica/mc
-		cp "$S"/"$fmri"_hp"$HighPass".ica/mc/prefiltered_func_data_mcf.par "$T"/"$fmri"_hp"$HighPass".ica/mc/
+		portable_copy_with_timestamps "$S"/"$fmri"_hp"$HighPass".ica/mc/prefiltered_func_data_mcf.par "$T"/"$fmri"_hp"$HighPass".ica/mc/
 	done
 }
 

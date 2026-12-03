@@ -1,0 +1,49 @@
+#!/bin/bash
+
+# Arguments: source... target (target must be a directory for multiple sources)
+function portable_copy_with_timestamps
+{
+    if (( $# < 2 )); then
+        echo "portable_copy_with_timestamps: expected at least two arguments" >&2
+        return 1
+    fi
+
+    if (( $# == 2 )); then
+        _portable_copy_with_timestamps_two_args "$@"
+        return $?
+    fi
+
+    local target="${!#}"
+    if [ ! -d "$target" ]; then
+        echo "portable_copy_with_timestamps: target must be a directory: $target" >&2
+        return 1
+    fi
+    while (( $# > 1 )); do
+        _portable_copy_with_timestamps_two_args "$1" "$target" || return
+        shift
+    done
+}
+
+# $1: source
+# $2: target
+function _portable_copy_with_timestamps_two_args
+{
+    local S="$1" T="$2"
+
+    if [ -f "$S" ]; then #file copy
+        #Adjust target file if specified target is directory
+        if [ -d "$T" ]; then 
+            T="$T/${S##*/}"
+        fi
+        cp -fL "$S" "$T" || return
+        touch -c -r "$S" "$T"
+    else #directory copy 
+        cp -RfL "$S/." "$T" || return
+        #portably copy timestamps
+
+        local file
+        while IFS= read -r -d '' file; do
+            touch -c -r "$S/$file" "$T/$file"
+        done < <(cd "$S" && find -L . -type f -print0)
+    fi
+}
