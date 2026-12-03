@@ -283,12 +283,10 @@ for Mesh in native ${TargetMesh}; do
         if [[ "${Map}" == "fMRI" ]]; then
             OutputCifti="${WorkingDirectory}/${Session}_fMRI_s0.${Mesh}.dtseries.nii"
             TR=$(fslval "${VolumefMRI}" pixdim4)
-            wb_command -cifti-create-dense-timeseries "${OutputCifti}" -timestep "${TR}" -metric HIPPOCAMPUS_LEFT "${LeftHipp}" -metric HIPPOCAMPUS_RIGHT "${RightHipp}" -metric HIPPOCAMPUS_DENTATE_LEFT "${LeftDentate}" -metric HIPPOCAMPUS_DENTATE_RIGHT "${RightDentate}" \
-                || log_Err_Abort "Failed to create CIFTI ${OutputCifti}"
+            wb_command -cifti-create-dense-timeseries "${OutputCifti}" -timestep "${TR}" -metric HIPPOCAMPUS_LEFT "${LeftHipp}" -metric HIPPOCAMPUS_RIGHT "${RightHipp}" -metric HIPPOCAMPUS_DENTATE_LEFT "${LeftDentate}" -metric HIPPOCAMPUS_DENTATE_RIGHT "${RightDentate}"
         else
             OutputCifti="${WorkingDirectory}/${Session}_${Map}.${Mesh}.dscalar.nii"
-            wb_command -cifti-create-dense-scalar "${OutputCifti}" -metric HIPPOCAMPUS_LEFT "${LeftHipp}" -metric HIPPOCAMPUS_RIGHT "${RightHipp}" -metric HIPPOCAMPUS_DENTATE_LEFT "${LeftDentate}" -metric HIPPOCAMPUS_DENTATE_RIGHT "${RightDentate}" \
-                || log_Err_Abort "Failed to create CIFTI ${OutputCifti}"
+            wb_command -cifti-create-dense-scalar "${OutputCifti}" -metric HIPPOCAMPUS_LEFT "${LeftHipp}" -metric HIPPOCAMPUS_RIGHT "${RightHipp}" -metric HIPPOCAMPUS_DENTATE_LEFT "${LeftDentate}" -metric HIPPOCAMPUS_DENTATE_RIGHT "${RightDentate}"
         fi
 
         rm -f "${LeftHipp}" "${RightHipp}" "${LeftDentate}" "${RightDentate}"
