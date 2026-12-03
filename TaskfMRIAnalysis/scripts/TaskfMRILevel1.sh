@@ -242,7 +242,7 @@ fi
 
 if $runVolume ; then
     Filenames="$Filenames ${ResultsFolder}/${LevelOnefMRIName}/${LevelOnefMRIName}${ProcSTRING}.nii.gz"
-    if [ ${FinalSmoothingFWHM} -ne 0 ] ; then
+    if [[ $(echo "$FinalSmoothingFWHM != 0" | bc) == 1 ]]; then
         Filenames="$Filenames ${ResultsFolder}/${LevelOnefMRIName}/${LevelOnefMRIName}_SBRef.nii.gz"
     fi
 fi
@@ -415,7 +415,7 @@ fi
 
 ### Apply spatial smoothing to cerebral-cortex CIFTI dense analysis
 if $runDense ; then
-    if [ "$FinalSmoothingFWHM" -gt "$OriginalSmoothingFWHM" ] ; then
+    if [[ $(echo "$FinalSmoothingFWHM > $OriginalSmoothingFWHM" | bc) == 1 ]]; then
         # Some smoothing was already conducted in fMRISurface Pipeline. To reach the desired
         # total level of smoothing, the additional spatial smoothing added here must be reduced
         # by the original smoothing applied earlier
@@ -426,7 +426,7 @@ if $runDense ; then
         log_Msg "MAIN: SMOOTH_OR_PARCELLATE: SMOOTH_CIFTI: Applying additional surface smoothing to cerebral-cortex CIFTI dense data"
         ${CARET7DIR}/wb_command -cifti-smoothing ${ResultsFolder}/${LevelOnefMRIName}/${LevelOnefMRIName}_Atlas${RegString}${ProcSTRING}.dtseries.nii ${AdditionalSigma} ${AdditionalSigma} COLUMN ${ResultsFolder}/${LevelOnefMRIName}/${LevelOnefMRIName}_Atlas${SmoothingString}${RegString}${ProcSTRING}.dtseries.nii -left-surface ${DownSampleFolder}/${Subject}.L.midthickness${RegString}.${LowResMesh}k_fs_LR.surf.gii -right-surface ${DownSampleFolder}/${Subject}.R.midthickness${RegString}.${LowResMesh}k_fs_LR.surf.gii
     else
-        if [ "$FinalSmoothingFWHM" == "$OriginalSmoothingFWHM" ]; then
+        if [[ $(echo "$FinalSmoothingFWHM == $OriginalSmoothingFWHM" | bc) == 1 ]]; then
             log_Msg "MAIN: SMOOTH_OR_PARCELLATE: SMOOTH_CIFTI: No additional surface smoothing requested for CIFTI Dense data"
         else
             log_Msg "MAIN: SMOOTH_OR_PARCELLATE: SMOOTH_CIFTI: WARNING: For CIFTI Dense data, the surface smoothing requested \($FinalSmoothingFWHM\) is LESS than the surface smoothing already applied \(${OriginalSmoothingFWHM}\)."
@@ -439,7 +439,7 @@ fi
 ### Apply spatial smoothing to hippocampal CIFTI dense analysis
 if $runHippocampus
 then
-    if [[ "$FinalSmoothingFWHM" > "$OriginalSmoothingFWHM" ]] ; then
+    if [[ $(echo "$FinalSmoothingFWHM > $OriginalSmoothingFWHM" | bc) == 1 ]]; then
         AdditionalSmoothingFWHM=$(echo "sqrt(($FinalSmoothingFWHM ^ 2) - ($OriginalSmoothingFWHM ^ 2))" | bc -l)
 
         AdditionalSigma=$(echo "$AdditionalSmoothingFWHM / (2 * sqrt(2 * l(2)))" | bc -l)
@@ -455,7 +455,7 @@ then
             -surface HIPPOCAMPUS_DENTATE_LEFT "${HippDownSampleFolder}/${Subject}.L.dentate_midthickness.${HippMesh}.surf.gii" \
             -surface HIPPOCAMPUS_DENTATE_RIGHT "${HippDownSampleFolder}/${Subject}.R.dentate_midthickness.${HippMesh}.surf.gii"
     else
-        if [[ $(echo "$FinalSmoothingFWHM > $OriginalSmoothingFWHM" | bc) == 1 ]]; then            
+        if [[ $(echo "$FinalSmoothingFWHM == $OriginalSmoothingFWHM" | bc) == 1 ]]; then            
             log_Msg "MAIN: SMOOTH_HIPPOCAMPUS: No additional hippocampal smoothing requested"
         else
             log_Msg "MAIN: SMOOTH_OR_PARCELLATE: SMOOTH_CIFTI: WARNING: For CIFTI Dense data, the surface smoothing requested \($FinalSmoothingFWHM\) is LESS than the surface smoothing already applied \(${OriginalSmoothingFWHM}\)."
