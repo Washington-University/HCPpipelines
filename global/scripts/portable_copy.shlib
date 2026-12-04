@@ -30,6 +30,11 @@ function _portable_copy_with_timestamps_two_args
 {
     local S="$1" T="$2"
 
+    if [ "$S" == "" ]; then
+        echo "portable_copy_with_timestamps: source is empty" >&2
+        return 1
+    fi
+
     if [ -f "$S" ]; then #file copy
         #Adjust target file if specified target is directory
         if [ -d "$T" ]; then 
@@ -38,12 +43,11 @@ function _portable_copy_with_timestamps_two_args
         cp -fL "$S" "$T" || return
         touch -c -r "$S" "$T"
     else #directory copy 
-        cp -RfL "$S/." "$T" || return
-        #portably copy timestamps
-
-        local file
-        while IFS= read -r -d '' file; do
-            touch -c -r "$S/$file" "$T/$file"
-        done < <(cd "$S" && find -L . -type f -print0)
+        local TF
+        TF=$(cd "$T" && pwd) || return
+        (
+            cd "$S" || exit
+            find -L . -type f -exec touch -c -r {} "$TF/{}" \;
+        )
     fi
 }
