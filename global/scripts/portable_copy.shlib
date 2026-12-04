@@ -43,6 +43,7 @@ function _portable_copy_with_timestamps_two_args
         cp -fL "$S" "$T" || return
         touch -c -r "$S" "$T"
     else #directory copy 
+        cp -RfL "$S/." "$T" || return
         local TF
         TF=$(cd "$T" && pwd) || return
         (
