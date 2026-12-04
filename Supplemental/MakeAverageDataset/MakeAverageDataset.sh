@@ -667,8 +667,14 @@ for Map in ${GreyScaleMaps} ${VideenMaps} ${DistortionMaps} ; do
 			${Caret7_Command} -cifti-reduce ${cifti} MEAN ${avgcifti} -exclude-outliers 3 3
 
 			if [ ${SpecFile} = "True" ] ; then
-				spec_file=${CommonFolder}/${GroupAverageName}${SpecRegSTRING}.${Mesh}k_fs_LR.wb.spec
-				${Caret7_Command} -add-to-spec-file ${spec_file} INVALID ${avgcifti}
+				for AtlasName in "${Atlas[@]}" ; do				
+					if [ $Mesh = ${HighResMesh} ] ; then
+						spec_file=${StudyFolder}/${GroupAverageName}/${AtlasName}/${GroupAverageName}${SpecRegSTRING}.${Mesh}k_fs_LR.wb.spec
+					else
+						spec_file=${StudyFolder}/${GroupAverageName}/fsaverage_LR${Mesh}k/${AtlasName}/${GroupAverageName}${SpecRegSTRING}.${Mesh}k_fs_LR.wb.spec
+					fi
+					${Caret7_Command} -add-to-spec-file ${spec_file} INVALID ${avgcifti}
+				done
 			fi
 		fi
 
