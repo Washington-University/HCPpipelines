@@ -254,13 +254,15 @@ function RSNregression(InputFile, InputVNFile, Method, ParamsFile, OutputBeta, v
             MEAN = mean(outTemplate.cdata);
             AlignmentQuality = repmat(MEAN, length(outTemplate.cdata), 1) + outTemplate.cdata - AlignmentQualitySmoothcii.cdata;
             ScaledAlignmentQuality = (AlignmentQuality .* (AlignmentQuality > 0)) .^ 3;
-            
+            % Always use WF=0 for the first pass.
             %betaICAone = weightedDualRegression(GroupMapcii.cdata, inputConcat, AreaWeights .* ScaledAlignmentQuality);
             %[betaICA, NODEts] = weightedDualRegression(normalise(betaICAone), inputConcat, AreaWeights);
+            % Always use WF=0 for the first pass.
             betaICAone = weightedDualRegression(GroupMapcii.cdata, inputConcat, AreaWeights .* ScaledAlignmentQuality, 0, doNormalize);
             if doNormalize
                 betaICAone = normalise(betaICAone);
             end
+            % Apply Wishart filtering only on the final pass, if requested, to avoid error propagation.
             [betaICA, NODEts, inputConcat, DOF] = weightedDualRegression(betaICAone, inputConcat, AreaWeights, WF, doNormalize);
             if strcmp(Method, "tICA_weighted") % based on tICA/scripts/ComputeGroupTICA.m but for one subject as a group
                 NODEts=NODEts';

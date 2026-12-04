@@ -43,7 +43,6 @@ opts_AddOptional '--weighted-smoothing-sigma' 'WRSmoothingSigma' 'number' "defau
 opts_AddOptional '--low-ica-dims' 'LowICADims' 'num@num@num...' "when using --method=weighted, the low ICA dimensionality files to use for determining weighting"
 opts_AddOptional '--low-ica-template-name' 'ICATemplateName' 'filename' "filename template where 'REPLACEDIM' will be replaced by each of the --low-ica-dims values in turn to form the low-dim inputs"
 opts_AddOptional '--tICA-mixing-matrix' 'tICAMM' 'filename' "path to a previously computed tICA mixing matrix with matching sICA components"
-Suggested change
 opts_AddOptional '--migp-mode' 'MIGPModeString' 'YES or NO' "Use to create a MIGP output in a new space using regression without predictor normalization, write primary and hippocampal beta maps as dtseries, and disallow Z outputs" 'NO'
 #outputs
 opts_AddMandatory '--output-string' 'OutString' 'name' "filename part to describe the outputs, like group_ICA_d127"
@@ -257,7 +256,7 @@ OutputVolBeta=""
 if ((DoVol))
 then
     #no reason for it to have the mesh on the name, but that is what the old script said...
-    OutputVolBeta="$DownSampleMNIFolder/${Subject}.${OutString}_${MethodStr}${WFstr}${RegString}_vol.${LowResMesh}k_fs_LR.dscalar.nii"
+    OutputVolBeta="$DownSampleMNIFolder/${Subject}.${OutString}_${MethodStr}${WFstr}${RegString}_vol.${LowResMesh}k_fs_LR.${BetaExtension}"
 fi
 OutputZ=""
 OutputVolZ=""
