@@ -198,15 +198,15 @@ fi
 # Tokens: {StudyFolder}, {Subject}, {Task}, {Run}, {NumSubjects}
 # Use an absolute path or a pattern beginning with {StudyFolder}.
 
-
-LevelThreeFsfMode="GROUP_MEAN" # CUSTOM uses a user-supplied design. GROUP_MEAN generates a design for the subjects with Level 2 results, using a single-group mean template.
-# FSF path pattern used in both CUSTOM and GROUP_MEAN modes.
+LevelThreeFsfTemplate="${HCPPIPEDIR}/Examples/fsf_templates/fsf_template_Level3.fsf"
+LevelThreeFsfMode="AUTOMATIC" # CUSTOM uses a user-supplied design. AUTOMATIC generates a design for the subjects with Level 2 results, using a single-group mean template.
+# FSF path pattern used in both CUSTOM and AUTOMATIC modes.
 LevelThreeFsfPattern="${HOME}/projects/HCPpipelines/Examples/fsf_templates/tfMRI_{Task}{FsfDesign}_level3_45subjects.fsf"
 
 case "$LevelThreeFsfMode" in
-    CUSTOM|GROUP_MEAN) ;;
+    CUSTOM|AUTOMATIC) ;;
     *)
-        echo "ERROR: LevelThreeFsfMode must be CUSTOM or GROUP_MEAN" >&2
+        echo "ERROR: LevelThreeFsfMode must be CUSTOM or AUTOMATIC" >&2
         exit 1
         ;;
 esac
@@ -252,8 +252,11 @@ do
                         LevelTwoTask=`echo $LevelTwoTaskList | cut -d " " -f $i`
                         LevelTwoFSF=`echo $LevelTwoFSFList | cut -d " " -f $i`
                         NumSubjects=$RequestedNumSubjects
-                        OriginalLevelThreeFsf=$(resolve_fsf_path "$LevelThreeFsfPattern" "" "$TaskName" "")
-
+                        if [[ "$LevelThreeFsfMode" == "AUTOMATIC" ]]; then
+                            OriginalLevelThreeFsf="$LevelThreeFsfTemplate"
+                        else
+                            OriginalLevelThreeFsf=$(resolve_fsf_path "$LevelThreeFsfPattern" "" "$TaskName" "")
+                        fi
                         if [[ "$LevelThreeFsfMode" == "CUSTOM" ]]; then
                             DesignSubjects=$(awk '$1 == "set" && $2 == "fmri(npts)" {gsub(/"/, "", $3); print $3}' "$OriginalLevelThreeFsf")
 

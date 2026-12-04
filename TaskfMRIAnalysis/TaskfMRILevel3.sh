@@ -28,8 +28,8 @@ usage() {
 	echo "     match the order of subjects in SubjectList."
 	echo "     Can be created using FSL's Glm GUI"
 	echo
-	echo "--lvl3fsf-mode=<CUSTOM, GROUP_MEAN>"
-	echo "     GROUP_MEAN (default) requires a single-group mean FSF template and sizes"
+	echo "--lvl3fsf-mode=<CUSTOM, AUTOMATIC>"
+	echo "     AUTOMATIC (default) requires a single-group mean FSF template and sizes"
 	echo "     the design to the number of subjects in --subjectlist."
 	echo "     CUSTOM uses the design supplied via --lvl3fsf."
 	echo
@@ -182,15 +182,15 @@ Parcellation=`getopt1 "--parcellation" $@`
 ProcSTRING=`getopt1 "--procstring" $@`
 HippocampalOutput=`getopt1 "--hippocampal-output" $@`
 LevelThreeFsfMode=`getopt1 "--lvl3fsf-mode" $@`
-LevelThreeFsfMode=${LevelThreeFsfMode:-GROUP_MEAN}
+LevelThreeFsfMode=${LevelThreeFsfMode:-AUTOMATIC}
 
 if [[ ! -f "$LevelThreeFsf" || ! -r "$LevelThreeFsf" ]]; then
     log_Err_Abort "Level 3 FSF must be a readable file: $LevelThreeFsf"
 fi
 
 case "$LevelThreeFsfMode" in
-    CUSTOM|GROUP_MEAN) ;;
-    *) log_Err_Abort "--lvl3fsf-mode must be CUSTOM or GROUP_MEAN" ;;
+    CUSTOM|AUTOMATIC) ;;
+    *) log_Err_Abort "--lvl3fsf-mode must be CUSTOM or AUTOMATIC" ;;
 esac
 
 HippocampalOutput=${HippocampalOutput:-NO}
@@ -253,7 +253,7 @@ echo "============================="
 SubjectList="${IncludedSubjects[*]}"
 NumSubjects=${#IncludedSubjects[@]}
 
-if [[ "$LevelThreeFsfMode" == "GROUP_MEAN" ]]; then
+if [[ "$LevelThreeFsfMode" == "AUTOMATIC" ]]; then
     awk '
         $1 == "set" {
             if ($2 == "fmri(evs_orig)") orig = $3
@@ -274,7 +274,7 @@ if [[ "$LevelThreeFsfMode" == "GROUP_MEAN" ]]; then
             exit !(orig == 1 && real == 1 && vox == 0 && !invalid)
         }
     ' "$LevelThreeFsf" ||
-        log_Err_Abort "GROUP_MEAN requires a single-group mean FSF template: $LevelThreeFsf"
+        log_Err_Abort "AUTOMATIC requires a single-group mean FSF template: $LevelThreeFsf"
 fi
 
 SmoothingString="_s${FinalSmoothingFWHM}"
@@ -366,7 +366,7 @@ else
   mkdir -p ${LevelThreeFEATDir}
 fi
 
-if [[ "$LevelThreeFsfMode" == "GROUP_MEAN" ]]; then
+if [[ "$LevelThreeFsfMode" == "AUTOMATIC" ]]; then
     # Generate one EV row and one group-membership row per included subject.
     awk -v n="$NumSubjects" '
         $1 == "set" && ($2 == "fmri(npts)" || $2 == "fmri(multiple)") {
@@ -421,6 +421,11 @@ else
 fi
 
 sed -i -e "s|^set fmri(outputdir) .*|set fmri(outputdir) \"${LevelThreeFEATDir}\"|" "${LevelThreeFEATDir}/design.fsf"
+
+if [[ "$LevelThreeFsfMode" == "AUTOMATIC" ]]; then
+    TaskLevelThreeFsf="${LevelThreeFEATDir}/${LevelTwofsfName}_level3_${NumSubjects}subjects.fsf"
+    cp -- "${LevelThreeFEATDir}/design.fsf" "$TaskLevelThreeFsf"
+fi
 
 # Build the design files from the updated FSF.
 DIR=$(pwd)

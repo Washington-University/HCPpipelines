@@ -165,9 +165,14 @@ LevelOneFsfPattern="${HOME}/projects/HCPpipelines/Examples/fsf_templates/tfMRI_{
 # Use {Task} or {Subject} in the path to select different files per task or subject.
 # Leave empty to use the standard per-subject FSF path.
 # Example: CustomLevelTwoFsf="${HOME}/projects/CustomFSFs/tfMRI_{Task}_level2.fsf"
+LevelTwoFsfMode="AUTOMATIC"
+LevelTwoFsfTemplate="${HCPPIPEDIR}/Examples/fsf_templates/fsf_template_Level2.fsf"
+
+# CUSTOM uses the task-specific pattern unless CustomLevelTwoFsf is set.
 CustomLevelTwoFsf=""
 LevelTwoFsfPattern="${HOME}/projects/HCPpipelines/Examples/fsf_templates/tfMRI_{Task}{FsfDesign}_{FSFprocstring}_level2.fsf"
 
+# CUSTOM uses the task-specific pattern unless CustomLevelTwoFsf is set.
 LevelOneTaskPattern="tfMRI_{Task}_{Session}"
 LevelTwoTaskPattern="tfMRI_{Task}"
 ######################################### INPUTS ##########################################
@@ -190,7 +195,22 @@ case "${HippocampalOutput}" in
         ;;
 esac
 
-LevelTwoFsfPattern="${CustomLevelTwoFsf:-$LevelTwoFsfPattern}"
+case "$LevelTwoFsfMode" in
+    AUTOMATIC)
+        LevelTwoFsfPattern="$LevelTwoFsfTemplate"
+        if [[ ! -f "$LevelTwoFsfPattern" || ! -r "$LevelTwoFsfPattern" ]]; then
+            echo "ERROR: Level 2 FSF template must be a readable file: $LevelTwoFsfPattern" >&2
+            exit 1
+        fi
+        ;;
+    CUSTOM)
+        LevelTwoFsfPattern="${CustomLevelTwoFsf:-$LevelTwoFsfPattern}"
+        ;;
+    *)
+        echo "ERROR: LevelTwoFsfMode must be AUTOMATIC or CUSTOM" >&2
+        exit 1
+        ;;
+esac
 
 # Log the originating call
 echo "$@"
