@@ -164,7 +164,12 @@ main() {
 	ICAmethod=MELODIC
 	
 	# set the training data used in multi-run fix mode
-	MRTrainingData=HCP_Style_Single_Multirun_Dedrift.RData
+	# If empty, this will default to
+	# "${FSL_FIXDIR}"/training_files/HCP_Style_Single_Multirun_Dedrift.RData.
+	# Make sure to specify the full path; otherwise the path will be assumed 
+	# to be relative to the current working directory. 
+
+	MRTrainingData=""
 
 	# set the training data used in single-run fix mode (not recommended)
 	# SRTrainingData=HCP_hp2000.RData
