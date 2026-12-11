@@ -35,7 +35,7 @@ opts_ShowValues
 log_Check_Env_Var FSLDIR
 
 
-DTI=${Diffusion}/data_tensor.nii.gz
+DTI=${Diffusion}/dti_tensor.nii.gz
 
 warp_default_args=(
                     --warp_res_init 32
