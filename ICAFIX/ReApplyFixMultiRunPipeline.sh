@@ -200,6 +200,9 @@ function copy_to_longitudinal()
 	local file files_to_copy="Movement_Regressors_demean.txt ReclassifyAsNoise.txt ReclassifyAsSignal.txt"
 	mkdir -p "$T"
 	for file in $files_to_copy; do
+		if [ -f "$S/$file" ]; then
+			portable_copy_with_timestamps "$S"/"$file" "$T"/
+		fi
 		portable_copy_with_timestamps "$S"/"$file" "$T"/
 	done
 
@@ -207,8 +210,7 @@ function copy_to_longitudinal()
 	local ICADirLong="$T/${ConcatName}_hp$HighPass.ica"
 	mkdir -p "$ICADirLong"
 	# copy mandatory files
-	mandatory_files_to_copy="fix4melview_HCP_Style_Single_Multirun_Dedrift_thr10.txt fix4melview_HCP_Style_Single_Multirun_Dedrift_thr10.wb_annsub.csv \
-	.fix Noise.txt Signal.txt ReclassifyAsNoise.txt ReclassifyAsSignal.txt"
+	mandatory_files_to_copy=".fix Noise.txt Signal.txt"
 	for file in $mandatory_files_to_copy; do
 		if [ -f "$ICADir/$file" ]; then
 			portable_copy_with_timestamps "$ICADir"/"$file" "$ICADirLong"/
@@ -217,7 +219,9 @@ function copy_to_longitudinal()
 		fi
 	done
 	# copy optional files
-	optional_files_to_copy="hand_labels_noise.txt HandNoise.txt HandSignal.txt"
+	optional_files_to_copy="hand_labels_noise.txt HandNoise.txt HandSignal.txt ReclassifyAsNoise.txt \
+		ReclassifyAsSignal.txt fix4melview_HCP_Style_Single_Multirun_Dedrift_thr10.txt \
+		fix4melview_HCP_Style_Single_Multirun_Dedrift_thr10.wb_annsub.csv"
 	for file in $optional_files_to_copy; do
 		if [ -f "$ICADir/$file" ]; then
 			portable_copy_with_timestamps "$ICADir"/"$file" "$ICADirLong"/
@@ -236,7 +240,9 @@ function copy_to_longitudinal()
 		melodic_ICstats melodic_mix melodic_mix.sdseries.nii melodic_Tmodes melodic_unmix"
 	mkdir -p "$ICADirLong"/filtered_func_data.ica
 	for file in $files_to_copy; do
-		portable_copy_with_timestamps "$ICADir"/filtered_func_data.ica/"$file" "$ICADirLong"/filtered_func_data.ica/
+		if [ -f "$ICADir/filtered_func_data.ica/$file" ]; then
+			portable_copy_with_timestamps "$ICADir"/filtered_func_data.ica/"$file" "$ICADirLong"/filtered_func_data.ica/
+		fi
 	done
 
 	#copy for individual fMRI runs
