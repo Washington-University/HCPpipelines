@@ -22,7 +22,7 @@ opts_AddMandatory '--diffresmesh' 'DiffResMesh' 'number' 'Diffusion res mesh num
 opts_AddMandatory '--diffresol' 'DiffusionResolution' 'number' 'diffusion resolution'
 opts_AddMandatory '--regname' 'RegName' 'Name of Registration' 'RegName such as MSMAll or MSMSulc'
 opts_AddMandatory '--whimmask' 'WhimMask' 'file' 'binary mask of voxels included in the WHIM orientations'
-opts_AddOptional '--groupname' 'GroupName' 'Group Folder_Name' ""
+opts_AddOptional '--group-grey-matter' 'GroupGreyMatter' 'path' "Path to group grey matter mask, used for group tractography"
 
 
 opts_ParseArguments "$@"
@@ -76,7 +76,7 @@ done
 
 
 if [[ -n "$WhimMask" ]]; then
-  fslmaths ${StudyFolder}/${GroupName}/${Folder}/Whole_Brain_SubCortical_GreyMatter_${DiffusionResolution}.nii.gz -bin ${ROIsTrajectorySpaceFolder}/Atlas_Whole_Brain_SubCortical_GreyMatter_${DiffusionResolution}.nii.gz
+  fslmaths ${GroupGreyMatter} -bin ${ROIsTrajectorySpaceFolder}/Atlas_Whole_Brain_SubCortical_GreyMatter_${DiffusionResolution}.nii.gz
   echo "OTHER" > ${ROIsTrajectorySpaceFolder}/tmp.txt
   echo "1 255 255 255 255" >> ${ROIsTrajectorySpaceFolder}/tmp.txt
   ${CARET7DIR}/wb_command -volume-label-import ${ROIsTrajectorySpaceFolder}/Atlas_Whole_Brain_SubCortical_GreyMatter_${DiffusionResolution}.nii.gz ${ROIsTrajectorySpaceFolder}/tmp.txt ${ROIsTrajectorySpaceFolder}/Atlas_Whole_Brain_SubCortical_GreyMatter_${DiffusionResolution}.nii.gz

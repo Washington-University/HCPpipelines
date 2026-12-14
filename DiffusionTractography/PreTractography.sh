@@ -24,7 +24,7 @@ opts_AddOptional '--bpxdirs' 'BedpostXFolders' 'folder@folder' "names of folders
 opts_AddMandatory '--regname' 'RegName' 'Name of Registration' 'RegName such as MSMAll'
 opts_AddMandatory '--volume-space' 'volspace' 'string' "which volume space to generate the tractography outputs in, must be T1w, or MMORFNonLinear"
 opts_AddOptional '--whimmask' 'WhimMask' 'path' "binary mask of voxels included in the WHIM orientations"
-opts_AddOptional '--groupname' 'GroupName' 'string' "Average Group Name"
+opts_AddOptional '--groupgreymatter' 'GroupGreyMatter' 'path' "Path to group grey matter mask, used for group tractography"
 
 
 
@@ -102,7 +102,7 @@ log_Msg "MakeWorkbenchUODFs"
 ${PipelineScripts}/MakeWorkbenchUODFs.sh --path="${StudyFolder}" --subject="${Subject}" --volume-space="${volspace}" --diffresol="${DiffusionResolution}" --bpxfoldername="${BedpostXFolders}" --whimmask="${WhimMask}"
 
 log_Msg "MakeSeeds"
-${PipelineScripts}/MakeSeeds.sh --path="${StudyFolder}" --subject="${Subject}" --volume-space="${volspace}" --diffresmesh="${DiffResMesh}" --diffresol="${DiffusionResolution}" --regname="${RegName}" --whimmask="${WhimMask}" --groupname="$GroupName"
+${PipelineScripts}/MakeSeeds.sh --path="${StudyFolder}" --subject="${Subject}" --volume-space="${volspace}" --diffresmesh="${DiffResMesh}" --diffresol="${DiffusionResolution}" --regname="${RegName}" --whimmask="${WhimMask}" --group-grey-matter="$GroupGreyMatter"
 
 log_Msg "Completed"
 
