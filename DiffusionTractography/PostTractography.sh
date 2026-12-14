@@ -37,11 +37,11 @@ if [[ "$volspace" != "T1w" && "$volspace" != "MMORFNonLinear" ]]; then
     log_Err_Abort "--volume-space must be T1w or MMORFNonLinear"
 fi
 
-if [[ "$volspace" == "T1w" && "$whim" ]]; then
+if [[ "$volspace" == "T1w" ]] && ((whim)); then
     log_Err_Abort "--whimmask cannot be used when --volume-space is T1w, because rigid alignment is not sufficient for a meaningful human cross-subject white matter space"
 fi
 
-if [[ "$volspace" == "MMORFNonLinear" && "$whim" ]]; then
+if [[ "$volspace" == "MMORFNonLinear" ]] && ((whim)); then
     log_Err_Abort "--whimmask must be provided when --volume-space is MMORFNonLinear, so that WHIM can allow combining data across subjects"
 fi
 
