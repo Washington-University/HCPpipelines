@@ -203,7 +203,6 @@ function copy_to_longitudinal()
 		if [ -f "$S/$file" ]; then
 			portable_copy_with_timestamps "$S"/"$file" "$T"/
 		fi
-		portable_copy_with_timestamps "$S"/"$file" "$T"/
 	done
 
 	local ICADir="$S/${ConcatName}_hp$HighPass.ica"
