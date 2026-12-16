@@ -101,3 +101,12 @@ argList+=("$RegNameOrig")                   # ${16}
 argList+=("$InflateExtraScale")         # ${17}
     
 ${HCPPIPEDIR}/MMORF/scripts/PostMMORF_generateSurfaceFiles.sh "${argList[@]}"
+
+${HCPPIPEDIR}/MMORF/scripts/PostMMORF_generateLabelVolumes.sh \
+    --atlas-space-folder="${AtlasSpaceFolder}" \
+    --t1w-folder="${T1wFolder}" \
+    --native-folder="${NativeFolder}" \
+    --session="${Session}" \
+    --atlas-transform="${AtlasTransform}" \
+    --freesurfer-labels="${HCPPIPEDIR}/global/config/FreeSurferAllLut.txt" \
+    --t1w-image="${AtlasSpaceT1wImage}"
