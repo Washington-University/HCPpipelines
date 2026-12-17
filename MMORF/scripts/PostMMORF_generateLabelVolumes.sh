@@ -13,12 +13,12 @@ source "$HCPPIPEDIR/global/scripts/newopts.shlib" "$@"
 source "$HCPPIPEDIR/global/scripts/debug.shlib" "$@"
 opts_SetScriptDescription "Generate wmparc and ribon in MMORF space"
 opts_AddMandatory '--atlas-space-folder' 'AtlasSpaceFolder' 'path' 'path to atlas space folder'
-opts_AddMandatory '--T1w-folder' 'T1wFolder' 'path' 'path to T1w folder'
-opts_AddMandatory '--native-folder' 'NativeFolder' 'path' 'path to native folder'
+opts_AddMandatory '--t1w-folder' 'T1wFolder' 'path' 'path to T1w folder'
+opts_AddMandatory '--native-folder' 'NativeFolder' 'name' 'name of native mesh folder'
 opts_AddMandatory '--session' 'Session' 'string' 'session name'
 opts_AddMandatory '--atlas-transform' 'AtlasTransform' 'path' 'path to atlas transform'
 opts_AddMandatory '--freesurfer-labels' 'FreeSurferLabels' 'path' 'path to freesurfer labels'
-opts_AddMandatory '--t1w-image' 'AtlasSpaceT1wImage' 'image' 'path to t1w image'
+opts_AddMandatory '--atlas-t1w-image' 'AtlasSpaceT1wImage' 'name' 'name of atlas-space t1w image'
 opts_ParseArguments "$@"
 
 if ((pipedirguessed))
