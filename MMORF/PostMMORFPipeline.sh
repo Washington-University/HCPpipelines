@@ -109,4 +109,4 @@ ${HCPPIPEDIR}/MMORF/scripts/PostMMORF_generateLabelVolumes.sh \
     --session="${Session}" \
     --atlas-transform="${AtlasTransform}" \
     --freesurfer-labels="${HCPPIPEDIR}/global/config/FreeSurferAllLut.txt" \
-    --t1w-image="${AtlasSpaceT1wImage}"
+    --atlas-t1w-image="${AtlasSpaceT1wImage}"
