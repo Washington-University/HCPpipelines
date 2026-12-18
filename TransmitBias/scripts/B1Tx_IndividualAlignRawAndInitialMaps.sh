@@ -57,7 +57,7 @@ if (( IsLongitudinal )); then
     fi
     xfmB1Tx2T1wCross="$StudyFolder/$SessionCross/TransmitBias/B1Tx/xfms/B1Tx_mag2str.mat"
     if [ ! -f "$xfmB1Tx2T1wCross" ]; then 
-    	log_Err_Abort "Cross-sectional AFI to structural transform $xfmAFI2T1wCross not found. Has cross-sectional TransmitBias pipeline been run?"
+    	log_Err_Abort "Cross-sectional B1Tx to structural transform $xfmB1Tx2T1wCross not found. Has cross-sectional TransmitBias pipeline been run?"
     fi
     B1TxFolderCross="$StudyFolder/$SessionCross/TransmitBias/B1Tx"
 fi
