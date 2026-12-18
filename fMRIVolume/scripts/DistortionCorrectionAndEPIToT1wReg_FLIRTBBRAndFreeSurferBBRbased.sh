@@ -340,8 +340,13 @@ if (( ! IsLongitudinal )); then
             log_Err_Abort "Error: Invalid entry for --unwarpdir ($UnwarpDir)"
         fi
 
-        # fugue expects y- not -y
-        UnwarpDirFugue=${UnwarpDir}
+        # fugue expects y- not -y, and does not accept {i,j,k}
+        UnwarpDirFugue=${UnwarpDir//i/x}
+        UnwarpDirFugue=${UnwarpDirFugue//j/y}
+        UnwarpDirFugue=${UnwarpDirFugue//k/z}
+        if [[ "${UnwarpDirFugue}" == -[xyz] ]] ; then
+            UnwarpDirFugue="${UnwarpDirFugue#-}-"
+        fi
 
         # FSL's naming convention for 'epi_reg --pedir' is {x,y,z,-x,-y,-z}
         # So, swap out any {i,j,k} for {x,y,z} (using bash pattern replacement)
