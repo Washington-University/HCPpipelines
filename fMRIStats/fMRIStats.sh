@@ -249,7 +249,7 @@ do
   case "$MatlabMode" in
     (0)
       # For compiled MATLAB, pass all args (positional + name-value pairs flattened)
-      matlab_cmd=("$this_script_dir/Compiled_fMRIStats/run_fMRIStats.sh" "$MATLAB_COMPILER_RUNTIME" "${matlab_args_array[@]}")
+      matlab_cmd=("$this_script_dir/scripts/Compiled_fMRIStats/run_fMRIStats.sh" "$MATLAB_COMPILER_RUNTIME" "${matlab_args_array[@]}")
       log_Msg "running compiled matlab command: ${matlab_cmd[*]}"
       "${matlab_cmd[@]}"
       ;;
