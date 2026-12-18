@@ -145,6 +145,26 @@ then
     gradxfmargs=(-warp "$WD"/gradunwarpfield.nii.gz -fnirt "$WD"/gradunwarpin.nii.gz)
 fi
 
+#defined at top level because it is used in both the body/head coil and PSN branches, and in ReorientBBRandBCAvg
+function ReuseBBRLongitudinal {
+    local cross2strxfm="$1"     #moving image to cross-sectional structural transform
+    local finalxfmLong="$2"     #moving image to longitudinal structural transform
+    local inversexfmLong="$3"   #inverse of $2
+    local sourceImage="$4"      #moving image
+    local targetImage="$5"      #target
+    local outputImage="$6"      #moving image resampled to target space
+
+    #1. produce output xfm
+    #multiply cross-sectional transform by T1w-to-base-template transform.
+    convert_xfm -omat "$finalxfmLong" -concat "$xfmT1w2BaseTemplate" "$cross2strxfm"
+    #2. produce output inverse xfm
+    convert_xfm -omat "$inversexfmLong" -inverse "$finalxfmLong"
+    #3. resample output image
+    wb_command -volume-resample "$sourceImage" "$targetImage" CUBIC "$outputImage" \
+            -affine "$finalxfmLong" \
+            -flirt "$sourceImage" "$targetImage"
+}
+
 if [[ "$IsLongitudinal" == 0 && "$bodycoil" != "" ]] || [[ "$IsLongitudinal" == 1 && -f "$WDCross/bodycoil.nii.gz" ]]
 then
     #paraphrased from AFI
@@ -160,25 +180,6 @@ then
     else
         cp "$WDCross"/bodycoil.nii.gz "$WDCross"/headcoil.nii.gz "$WD"/
     fi
-
-    function ReuseBBRLongitudinal {
-        local cross2strxfm="$1"     #moving image to cross-sectional structural transform
-        local finalxfmLong="$2"     #moving image to longitudinal structural transform
-        local inversexfmLong="$3"   #inverse of $2
-        local sourceImage="$4"      #moving image
-        local targetImage="$5"      #target
-        local outputImage="$6"      #moving image resampled to target space
-
-        #1. produce output xfm
-        #multiply cross-sectional transform by T1w-to-base-template transform.
-        convert_xfm -omat "$finalxfmLong" -concat "$xfmT1w2BaseTemplate" "$cross2strxfm"
-        #2. produce output inverse xfm
-        convert_xfm -omat "$inversexfmLong" -inverse "$finalxfmLong"
-        #3. resample output image
-        wb_command -volume-resample "$sourceImage" "$targetImage" CUBIC "$outputImage" \
-                -affine "$finalxfmLong" \
-                -flirt "$sourceImage" "$targetImage"
-    }
 
     if (( IsLongitudinal )); then
         #reuse cross-sectional registration results
