@@ -232,6 +232,53 @@ if ((legacyFix));then
     log_Msg "FIX version: $(cat "$FSL_FIXDIR"/fixversion)"
 fi
 
+if (( ! ConcatOnly || ReuseExistingICA )); then 
+    if (( legacyFix )); then
+        # Resolve $TrainingData to an absolute path, if it is not already 
+        if [[ "${TrainingData}" != "" ]]; then 
+            # User has specified a training data file
+            # add .RData suffix if not already there 
+            if [[ "${TrainingData}" != *.RData ]]; then 
+                TrainingData=${TrainingData}.RData 
+            fi 
+            # if the specified TrainingData is not a full path to an existing file, 
+            # assume that the user is specifying the name of a file in the training_files folder in FSL_FIXDIR 
+            if [ ! -f "${TrainingData}" ]; then 
+                TrainingData=${FSL_FIXDIR}/training_files/${TrainingData} 
+            fi
+        else
+            # User has not specified a training data file
+            log_Msg "training data file not specified"
+            TrainingData="${FSL_FIXDIR}"/training_files/HCP_Style_Single_Multirun_Dedrift.RData
+        fi
+        TrainingData=$(realpath "${TrainingData}")
+        if [[ ! -f "$TrainingData" ]]; then
+            log_Err_Abort "default training file '$TrainingData' not found, please update your fix installation"
+        fi
+    else
+        if [[ "${TrainingData}" != "" ]]; then 
+                # User has specified a training data file 
+                # if training data is in legacy RData format, and not a built-in model, convert it 
+                builtInModels="@HCP25_hp2000@HCP7T_hp2000@HCP_Style_Single_Multirun_Dedrift@NHP_HCP_Macaque@NHP_HCP_MacaqueCyno@Standard@UKBiobank@WhII_MB6@WhII_Standard@" 
+                if [[ "${TrainingData}" == *.RData ]]; then 
+                    TrainingData=${TrainingData%.RData} 
+                    if [[ ! ${builtInModels} == *"@${TrainingData}@"* ]]; then 
+                        ${FSL_FIXDIR}/convert_fix_model ${TrainingData}.RData ${TrainingData}.pyfix_model 
+                        TrainingData=${TrainingData}.pyfix_model 
+                    fi 
+                fi
+
+                if [[ ! ${builtInModels} == *"@${TrainingData}@"* ]]; then
+                    TrainingData=$(realpath "${TrainingData}")
+                fi
+        else
+            # User has not specified a training data file
+            log_Msg "training data file not specified, setting to HCP_Style_Single_Multirun_Dedrift"
+            TrainingData=HCP_Style_Single_Multirun_Dedrift
+        fi
+    fi
+fi
+
 case "$MatlabMode" in
     (0)
         log_Check_Env_Var MATLAB_COMPILER_RUNTIME
@@ -645,9 +692,6 @@ then
     if [[ "$T1wTemplateBrain" != /* && "$T1wTemplateBrain" != "" ]]; then
         T1wTemplateBrain="$(pwd)/$T1wTemplateBrain"
     fi
-    if [[ "$TrainingData" != /* && "$TrainingData" != "" ]]; then
-        TrainingData="$(pwd)/$TrainingData"
-    fi
 
     #Make Concatenated Folder
     ConcatFolder=$(dirname ${ConcatName})
@@ -969,34 +1013,6 @@ cd ../..
 
 if ((legacyFix));then
     log_Msg "Running FIX"
-    # Changes to handle user specified training data file
-    if [[ "${TrainingData}" != "" ]]; then
-        # User has specified a training data file
-
-        # add .RData suffix if not already there
-        if [[ "${TrainingData}" != *.RData ]]; then
-            TrainingData=${TrainingData}.RData
-        fi
-
-        # if the specified TrainingData is not a full path to an existing file,
-        # assume that the user is specifying the name of a file in the training_files folder in FSL_FIXDIR
-        if [ ! -f "${TrainingData}" ]; then
-            TrainingData=${FSL_FIXDIR}/training_files/${TrainingData}
-        fi
-
-        # finally, if the TrainingData file is not found, report an error and get out of here
-        if [[ ! -f "${TrainingData}" ]]; then
-            log_Err_Abort "FIX training data not found: ${TrainingData}"
-        fi
-    else
-        # User has not specified a training data file
-        log_Msg "training data file not specified"
-        TrainingData="${FSL_FIXDIR}"/training_files/HCP_Style_Single_Multirun_Dedrift.RData
-        if [[ ! -f "$TrainingData" ]]; then
-            log_Err_Abort "default training file '$TrainingData' not found, please update your fix installation"
-        fi
-    fi
-
     ## MPH: The 'fix' script itself will continue to log to its own custom files
     ## Alert user to where those are
     log_Msg "Check ${concatfmrihp}.ica/fix/logMatlab.txt for log output from feature extraction"
@@ -1018,26 +1034,6 @@ else
     if [[ ${T1wTemplateBrain} ]]; then
         $FSLDIR/bin/imcp ${T1wTemplateBrain} ${concatfmrihp}.ica/reg/standard
     fi
-
-    # Handle user specified training data file
-    if [[ "${TrainingData}" != "" ]]; then
-        # User has specified a training data file
-
-        # if training data is in legacy RData format, and not a built-in model, convert it
-        builtInModels="@HCP25_hp2000@HCP7T_hp2000@HCP_Style_Single_Multirun_Dedrift@NHP_HCP_Macaque@NHP_HCP_MacaqueCyno@Standard@UKBiobank@WhII_MB6@WhII_Standard@"
-        if [[ "${TrainingData}" == *.RData ]]; then
-            TrainingData=${TrainingData%.RData}
-            if [[ ! ${builtInModels} == *"@${TrainingData}@"* ]]; then
-                ${FSL_FIXDIR}/convert_fix_model ${TrainingData}.RData ${TrainingData}.pyfix_model
-                TrainingData=${TrainingData}.pyfix_model
-            fi
-        fi
-    else
-        # User has not specified a training data file
-        log_Msg "training data file not specified, setting to HCP_Style_Single_Multirun_Dedrift"
-        TrainingData=HCP_Style_Single_Multirun_Dedrift
-    fi
-
     # Alert user to log file location
     log_Msg "pyfix log at ${ConcatFolder}/pyfix.log"
 fi #if ((legacyFix));then
