@@ -249,7 +249,7 @@ do
   case "$MatlabMode" in
     (0)
       # For compiled MATLAB, pass all args (positional + name-value pairs flattened)
-      matlab_cmd=("$this_script_dir/Compiled_fMRIStats/run_fMRIStats.sh" "$MATLAB_COMPILER_RUNTIME" "${matlab_args_array[@]}")
+      matlab_cmd=("$this_script_dir/scripts/Compiled_fMRIStats/run_fMRIStats.sh" "$MATLAB_COMPILER_RUNTIME" "${matlab_args_array[@]}")
       log_Msg "running compiled matlab command: ${matlab_cmd[*]}"
       "${matlab_cmd[@]}"
       ;;
@@ -300,7 +300,7 @@ if [[ -z "$fMRINames" ]]; then
       fMRIStats_SummaryCSV($matlab_args);"
     case "$MatlabMode" in
       (0)
-        matlab_cmd=("$this_script_dir/Compiled_fMRIStats/run_fMRIStats_SummaryCSV.sh" "$MATLAB_COMPILER_RUNTIME" "$CIFTIOutput" "$Caret7_Command")
+        matlab_cmd=("$this_script_dir/scripts/Compiled_fMRIStats_SummaryCSV/run_fMRIStats_SummaryCSV.sh" "$MATLAB_COMPILER_RUNTIME" "$CIFTIOutput" "Caret7_Command" "$Caret7_Command")
         log_Msg "running compiled matlab command for SummaryCSV: ${matlab_cmd[*]}"
         "${matlab_cmd[@]}"
         ;;
@@ -328,8 +328,7 @@ else  # Single-run FIX processing - average across individual runs then create s
   nMetrics=${#metricNames[@]}
   log_Msg "Found $nMetrics metrics: ${metricNames[*]}"
 
-  tempfiles_create "fMRIStats_XXXXXX" tmpDir
-  tmpDir="${tmpDir%/*}"  # Extract parent directory
+  tmpDir=$(mktemp -d "${TMPDIR:-/tmp}/fMRIStats_XXXXXX")
   log_Msg "Temp directory: $tmpDir"
 
   meanIndices=()
@@ -420,7 +419,7 @@ else  # Single-run FIX processing - average across individual runs then create s
     fMRIStats_SummaryCSV($matlab_args);"
   case "$MatlabMode" in
     (0)
-      matlab_cmd=("$this_script_dir/Compiled_fMRIStats/run_fMRIStats_SummaryCSV.sh" "$MATLAB_COMPILER_RUNTIME" "$AveragedCIFTIOutput" "Caret7_Command" "$Caret7_Command")
+      matlab_cmd=("$this_script_dir/scripts/Compiled_fMRIStats_SummaryCSV/run_fMRIStats_SummaryCSV.sh" "$MATLAB_COMPILER_RUNTIME" "$AveragedCIFTIOutput" "Caret7_Command" "$Caret7_Command")
       log_Msg "running compiled matlab command for SummaryCSV: ${matlab_cmd[*]}"
       "${matlab_cmd[@]}"
       ;;
@@ -486,6 +485,7 @@ else  # Single-run FIX processing - average across individual runs then create s
     log_Msg "Created averaged volume: $AveragedVolumeOutput"
   fi
 
+  rm -rf "$tmpDir"
 fi
 
 log_Msg "fMRIStats processing complete for subject ${Subject}"

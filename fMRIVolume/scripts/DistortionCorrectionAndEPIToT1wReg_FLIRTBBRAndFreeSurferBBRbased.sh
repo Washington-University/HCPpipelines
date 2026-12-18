@@ -340,8 +340,13 @@ if (( ! IsLongitudinal )); then
             log_Err_Abort "Error: Invalid entry for --unwarpdir ($UnwarpDir)"
         fi
 
-        # fugue expects y- not -y
-        UnwarpDirFugue=${UnwarpDir}
+        # fugue expects y- not -y, and does not accept {i,j,k}
+        UnwarpDirFugue=${UnwarpDir//i/x}
+        UnwarpDirFugue=${UnwarpDirFugue//j/y}
+        UnwarpDirFugue=${UnwarpDirFugue//k/z}
+        if [[ "${UnwarpDirFugue}" == -[xyz] ]] ; then
+            UnwarpDirFugue="${UnwarpDirFugue#-}-"
+        fi
 
         # FSL's naming convention for 'epi_reg --pedir' is {x,y,z,-x,-y,-z}
         # So, swap out any {i,j,k} for {x,y,z} (using bash pattern replacement)
@@ -738,7 +743,7 @@ if (( ! IsLongitudinal )); then
             # The field map (rad/s) represents B0 inhomogeneity independent of acquisition.
             # Using BOLD dwell time (EchoSpacing) produces the correct distortion for BOLD data.
             log_Msg "Computing BOLD warp from SE-derived field map"
-            ${FSLDIR}/bin/fugue --loadfmap=${WD}/FieldMap --dwell=${EchoSpacing} --saveshift=${WD}/FieldMap_ShiftMapBOLD.nii.gz
+            ${FSLDIR}/bin/fugue --loadfmap=${WD}/FieldMap --dwell=${EchoSpacing} --unwarpdir=${UnwarpDirShift} --saveshift=${WD}/FieldMap_ShiftMapBOLD.nii.gz
             ${FSLDIR}/bin/convertwarp --relout --rel --ref=${WD}/Magnitude --shiftmap=${WD}/FieldMap_ShiftMapBOLD.nii.gz --shiftdir=${UnwarpDirShift} --out=${WD}/FieldMap_WarpBOLD.nii.gz
 
             # 5/ Warp SE magnitude brain with BOLD warp to simulate BOLD distortion, then register to BOLD scout
@@ -752,7 +757,7 @@ if (( ! IsLongitudinal )); then
 
             # 7/ Create final BOLD warp field from transformed field map
             log_Msg "Creating final BOLD WarpField"
-            ${FSLDIR}/bin/fugue --loadfmap=${WD}/FieldMap2Scout --dwell=${EchoSpacing} --saveshift=${WD}/FieldMap2Scout_ShiftMap.nii.gz
+            ${FSLDIR}/bin/fugue --loadfmap=${WD}/FieldMap2Scout --dwell=${EchoSpacing} --unwarpdir=${UnwarpDirShift} --saveshift=${WD}/FieldMap2Scout_ShiftMap.nii.gz
             ${FSLDIR}/bin/convertwarp --relout --rel --ref=${ScoutInputName} --shiftmap=${WD}/FieldMap2Scout_ShiftMap.nii.gz --shiftdir=${UnwarpDirShift} --out=${WD}/WarpField.nii.gz
 
             # 8/ Compute Jacobian from BOLD WarpField

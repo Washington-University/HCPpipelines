@@ -184,6 +184,8 @@ if (length(Method) > 2) && strcmp(Method(3),'Z')
         Z(t<0) = norminv(tcdf(t(t<0),dof));
         OutVol.cdata = Z;
     end
+    % NOTE: unreachable in the pipeline (MSMAll.sh sets VolParams="NO"). If VolParams is
+    % enabled, this errors, since betaICAmean/betaICAstd/GMmean/GMstd are only defined in the 'N' branch.
     if ~strcmp(VolParams,'NO')
         OutVol.cdata = ((((VolbetaICA-repmat(betaICAmean,length(VolbetaICA),1))./repmat(betaICAstd,length(VolbetaICA),1)).*repmat(GMstd,length(VolbetaICA),1))+repmat(GMmean,length(VolbetaICA),1));        
     end

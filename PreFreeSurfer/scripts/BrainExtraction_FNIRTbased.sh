@@ -45,13 +45,13 @@ opts_AddOptional '--fnirtconfig' 'FNIRTConfig' 'file' 'FNIRT configuration file'
 
 opts_AddOptional '--brainextract' 'BrainExtract' 'string' 'EXVIVO or INVIVO (default)' "INVIVO"
 
-opts_AddOptional '--edgesigma' 'EdgeSigma' 'float' 'edge sigma (mm) for EXVIVO' "0.01"
-
 opts_AddOptional '--betcenter' 'BetCenter' 'string' 'x,y,z' ""
 
 opts_AddOptional '--betradius' 'BetRadius' 'float' 'radius in mm' "75"
 
 opts_AddOptional '--betfraction' 'BetFraction' 'float' 'fract 0 to 1' "0.3"
+
+opts_AddOptional '--betbiasfieldcor' 'BetBiasFieldCor' 'TRUE/FALSE' "Indicates whether to correct bias field for BET (default: FALSE)" "FALSE"
 
 opts_AddOptional '--species' 'SPECIES' 'string' 'species' "Human"
 
@@ -121,7 +121,8 @@ fi
 if [ ! -z $BetFraction ] ; then
   BetOpts+=" -f $BetFraction"
 fi
-if [ "BiasfieldCor" = TRUE ] ; then 
+BetBiasFieldCor=$(opts_StringToBool "$BetBiasFieldCor")
+if ((BetBiasFieldCor)) ; then
   BetOpts+=" -B"               # bias filed correction and rubust centre estimation
 fi
 BetOpts+=" -z $betspecieslabel"

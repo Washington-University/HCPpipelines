@@ -51,6 +51,8 @@ opts_ShowValues
 
 log_Check_Env_Var CARET7DIR
 
+Caret7_Command="${CARET7DIR}/wb_command"
+
 Subjlist=${Subjlist//@/ }
 log_Msg "Subjlist: ${Subjlist}"
 

@@ -164,10 +164,18 @@ MyelinMapCorrArray=()
 TemplateSession="$Subject.long.$TemplateLong"
 AtlasFolderTemplate="$StudyFolder/$TemplateSession/MNINonLinear"
 
+#match the per-session myelin map names written by the *_IndividualFitCorrection.sh scripts
+if [[ "$RegName" == "" || "$RegName" == "MSMSulc" ]]
+then
+    RegString=""
+else
+    RegString="_$RegName"
+fi
+
 case "$mode" in
-    AFI) suffix="Corr"; suffix1="Corr" ;;
-    PseudoTransmit) suffix="PseudoCorr"; suffix1="PseudoCorr_${RegName}" ;;
-    B1Tx) suffix="Corr"; suffix1="Corr" ;;
+    AFI) suffix="Corr"; suffix1="Corr${RegString}" ;;
+    PseudoTransmit) suffix="PseudoCorr"; suffix1="PseudoCorr${RegString}" ;;
+    B1Tx) suffix="Corr"; suffix1="Corr${RegString}" ;;
     *)  log_Err_Abort "Unrecognized transmit correction mode: $mode" ;;
 esac
 
@@ -179,7 +187,7 @@ for Session in "${Sessions[@]}"; do
 
     T1wDivT2wCorrAtlasArray+=(-volume "$AtlasFolder/T1wDividedByT2w_${suffix}_Atlas.nii.gz")
     T1wDivT2wAtlasArray+=(-volume "$AtlasFolder/T1wDividedByT2w_Atlas.nii.gz")
-    MyelinMapCorrArray+=(-cifti "$AtlasFolder/fsaverage_LR32k/${SessionLong}.MyelinMap_${suffix1}.32k_fs_LR.dscalar.nii")
+    MyelinMapCorrArray+=(-cifti "$AtlasFolder/fsaverage_LR${LowResMesh}k/${SessionLong}.MyelinMap_${suffix1}.${LowResMesh}k_fs_LR.dscalar.nii")
 done
 
 function average_volumes
@@ -198,7 +206,7 @@ average_volumes T1wDivT2wCorrAtlas "$AtlasFolderTemplate"/"T1wDividedByT2w_${suf
 average_volumes T1wDivT2w "$AtlasFolderTemplate"/"T1wDividedByT2w.nii.gz" "${T1wDivT2wArray[@]}"
 average_volumes T1wDivT2wAtlas "$AtlasFolderTemplate"/"T1wDividedByT2w_Atlas.nii.gz" "${T1wDivT2wAtlasArray[@]}"
 
-wb_command -cifti-average "$AtlasFolderTemplate/fsaverage_LR32k/$TemplateSession.MyelinMap_${suffix1}.32k_fs_LR.dscalar.nii" \
+wb_command -cifti-average "$AtlasFolderTemplate/fsaverage_LR${LowResMesh}k/$TemplateSession.MyelinMap_${suffix1}.${LowResMesh}k_fs_LR.dscalar.nii" \
    "${MyelinMapCorrArray[@]}"
 
 log_Msg "Completed TransmitBiasLong.sh"
