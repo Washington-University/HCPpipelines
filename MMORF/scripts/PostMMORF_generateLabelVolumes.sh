@@ -21,10 +21,15 @@ opts_AddMandatory '--freesurfer-labels' 'FreeSurferLabels' 'path' 'path to frees
 opts_AddMandatory '--atlas-t1w-image' 'AtlasSpaceT1wImage' 'name' 'name of atlas-space t1w image'
 opts_ParseArguments "$@"
 
+
 if ((pipedirguessed))
 then
     log_Err_Abort "HCPPIPEDIR is not set, you must first source your edited copy of Examples/Scripts/SetUpHCPPipeline.sh"
 fi
+
+
+opts_ShowValues
+
 #Generate wmparc in MMORF space
 mkdir -p "$AtlasSpaceFolder"/"$NativeFolder"
 applywarp --rel --interp=nn -i "$T1wFolder"/wmparc.nii.gz -r "$AtlasSpaceFolder"/"$AtlasSpaceT1wImage".nii.gz -w "$AtlasTransform" -o "$AtlasSpaceFolder"/wmparc.nii.gz
