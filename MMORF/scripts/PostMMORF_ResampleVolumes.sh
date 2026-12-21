@@ -83,9 +83,9 @@ ${FSLDIR}/bin/applywarp --rel --interp=nn -i ${T1wRestoreBrain} -r ${Reference} 
 ${FSLDIR}/bin/fslmaths ${OutputT1wImageRestore} -mas ${OutputT1wImageRestoreBrain} ${OutputT1wImageRestoreBrain}
 
 verbose_echo " --> Generating DTI set of warped outputs"
-${FSLDIR}/bin/vecreg --interp=spline -i "${Diffusion}/data_tensor.nii.gz" --premat="${Output}/xfms/acpc2MMORFLinear.mat" -w "${Output}/xfms/mov_to_ref_mm_warp" -r "${Reference}" -o "${Output}/Diffusion/data_tensor.nii.gz" 
-${FSLDIR}/bin/fslmaths "${Output}/Diffusion/data_tensor.nii.gz" -tensor_decomp "${Output}/Diffusion/data"
-rm -f "${Output}/Diffusion/data.nii.gz"
+${FSLDIR}/bin/vecreg --interp=spline -i "${Diffusion}/dti_tensor.nii.gz" --premat="${Output}/xfms/acpc2MMORFLinear.mat" -w "${Output}/xfms/mov_to_ref_mm_warp" -r "${Reference}" -o "${Output}/Diffusion/dti_tensor.nii.gz" 
+${FSLDIR}/bin/fslmaths "${Output}/Diffusion/dti_tensor.nii.gz" -tensor_decomp "${Output}/Diffusion/dti"
+rm -f "${Output}/Diffusion/dti.nii.gz"
 
 # T2w set of warped outputs (brain/whole-head + restored/orig)
 if [ ! "${T2wImage}" = "NONE" ] ; then
