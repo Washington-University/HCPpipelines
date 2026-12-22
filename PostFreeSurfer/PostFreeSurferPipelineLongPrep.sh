@@ -340,12 +340,19 @@ if (( TemplateProcessing ==  1 )); then
     #NB. _acpc_dc images will be the same as acpc_dc_restore as 'unrestore' version is meaningless for the template.
     log_Msg "template $Template: performing atlas registration from longitudinal template to MNI152 (FLIRT and FNIRT)"
 
+    #AtlasRegistrationToMNI152_FLIRTandFNIRT.sh skips T2w only when given NONE
+    if (( Use_T2w )); then
+        T2wTemplate_acpc_dc=${T1w_dir_template}/T2w_acpc_dc
+    else
+        T2wTemplate_acpc_dc=NONE
+    fi
+
     ${HCPPIPEDIR_PreFS}/AtlasRegistrationToMNI152_FLIRTandFNIRT.sh \
         --workingdir=${AtlasSpaceFolder_template} \
         --t1=${T1w_dir_template}/T1w_acpc_dc \
         --t1rest=${T1w_dir_template}/T1w_acpc_dc_restore \
         --t1restbrain=${T1w_dir_template}/T1w_acpc_dc_restore_brain \
-        --t2=${T1w_dir_template}/T2w_acpc_dc \
+        --t2=${T2wTemplate_acpc_dc} \
         --t2rest=${T1w_dir_template}/T2w_acpc_dc_restore \
         --t2restbrain=${T1w_dir_template}/T2w_acpc_dc_restore_brain \
         --ref=${T1wTemplate} \

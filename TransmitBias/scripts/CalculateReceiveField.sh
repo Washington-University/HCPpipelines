@@ -145,6 +145,26 @@ then
     gradxfmargs=(-warp "$WD"/gradunwarpfield.nii.gz -fnirt "$WD"/gradunwarpin.nii.gz)
 fi
 
+#defined at top level because it is used in both the body/head coil and PSN branches, and in ReorientBBRandBCAvg
+function ReuseBBRLongitudinal {
+    local cross2strxfm="$1"     #moving image to cross-sectional structural transform
+    local finalxfmLong="$2"     #moving image to longitudinal structural transform
+    local inversexfmLong="$3"   #inverse of $2
+    local sourceImage="$4"      #moving image
+    local targetImage="$5"      #target
+    local outputImage="$6"      #moving image resampled to target space
+
+    #1. produce output xfm
+    #multiply cross-sectional transform by T1w-to-base-template transform.
+    convert_xfm -omat "$finalxfmLong" -concat "$xfmT1w2BaseTemplate" "$cross2strxfm"
+    #2. produce output inverse xfm
+    convert_xfm -omat "$inversexfmLong" -inverse "$finalxfmLong"
+    #3. resample output image
+    wb_command -volume-resample "$sourceImage" "$targetImage" CUBIC "$outputImage" \
+            -affine "$finalxfmLong" \
+            -flirt "$sourceImage" "$targetImage"
+}
+
 if [[ "$IsLongitudinal" == 0 && "$bodycoil" != "" ]] || [[ "$IsLongitudinal" == 1 && -f "$WDCross/bodycoil.nii.gz" ]]
 then
     #paraphrased from AFI
@@ -161,25 +181,6 @@ then
         cp "$WDCross"/bodycoil.nii.gz "$WDCross"/headcoil.nii.gz "$WD"/
     fi
 
-    function ReuseBBRLongitudinal {
-        local cross2strxfm="$1"     #moving image to cross-sectional structural transform
-        local finalxfmLong="$2"     #moving image to longitudinal structural transform
-        local inversexfmLong="$3"   #inverse of $2
-        local sourceImage="$4"      #moving image
-        local targetImage="$5"      #target
-        local outputImage="$6"      #moving image resampled to target space
-
-        #1. produce output xfm
-        #multiply cross-sectional transform by T1w-to-base-template transform.
-        convert_xfm -omat "$finalxfmLong" -concat "$xfmT1w2BaseTemplate" "$cross2strxfm"
-        #2. produce output inverse xfm
-        convert_xfm -omat "$inversexfmLong" -inverse "$finalxfmLong"
-        #3. resample output image
-        wb_command -volume-resample "$sourceImage" "$targetImage" CUBIC "$outputImage" \
-                -affine "$finalxfm" \
-                -flirt "$sourceImage" "$targetImage"
-    }
-
     if (( IsLongitudinal )); then
         #reuse cross-sectional registration results
         #A. Body coil.
@@ -187,7 +188,7 @@ then
             "$WDCross/xfms/bodycoil2str.mat"    \
             "$WD/xfms/bodycoil2str.mat"         \
             "$WD"/xfms/str2bodycoil.mat         \
-            "$WDСross"/bodycoil.nii.gz          \
+            "$WDCross"/bodycoil.nii.gz          \
             "$T1wFolder"/T1w_acpc_dc_restore.nii.gz \
             "$WD"/bodycoil2T1w.nii.gz
 
@@ -196,7 +197,7 @@ then
             "$WDCross/xfms/headcoil2str.mat"    \
             "$WD/xfms/headcoil2str.mat"         \
             "$WD"/xfms/str2headcoil.mat         \
-            "$WDСross"/headcoil.nii.gz          \
+            "$WDCross"/headcoil.nii.gz          \
             "$T1wFolder"/T1w_acpc_dc.nii.gz     \
             "$WD"/headcoil_restore2T1w.nii.gz
     else
@@ -287,7 +288,7 @@ else
             "$WDCross/xfms/psnimage2str.mat"    \
             "$WD/xfms/psnimage2str.mat"         \
             "$WD"/xfms/str2psnimage.mat         \
-            "$WDСross"/psnimage.nii.gz          \
+            "$WDCross"/psnimage.nii.gz          \
             "$T1wFolder"/T1w_acpc_dc_restore.nii.gz     \
             "$WD"/psnimage2T1w.nii.gz
     else

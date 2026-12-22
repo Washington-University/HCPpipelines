@@ -89,6 +89,7 @@ log_Msg "Begin to run the reclean pipeline..."
     --python-singularity="${PythonSingularity}" \
     --python-singularity-mount-path="${PythonSingularityMountPath}" \
     --python-interpreter="${PythonInterpreter}" \
+    --model-folder="$ModelFolder" \
     --model-to-use="$ModelToUse" \
     --vote-threshold="$VoteThresh" \
     --reclassify-as-signal-file="$ReclassifyAsSignalFile" \
