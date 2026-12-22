@@ -328,7 +328,7 @@ else  # Single-run FIX processing - average across individual runs then create s
   nMetrics=${#metricNames[@]}
   log_Msg "Found $nMetrics metrics: ${metricNames[*]}"
 
-  tmpDir=$(mktemp -d "${TMPDIR:-/tmp}/fMRIStats_XXXXXX")
+  tempfiles_createfolder fMRIStats_XXXXXX tmpDir
   log_Msg "Temp directory: $tmpDir"
 
   meanIndices=()
@@ -484,8 +484,6 @@ else  # Single-run FIX processing - average across individual runs then create s
     "$Caret7_Command" -volume-merge "$AveragedVolumeOutput" "${mergeVolCmd[@]}"
     log_Msg "Created averaged volume: $AveragedVolumeOutput"
   fi
-
-  rm -rf "$tmpDir"
 fi
 
 log_Msg "fMRIStats processing complete for subject ${Subject}"
