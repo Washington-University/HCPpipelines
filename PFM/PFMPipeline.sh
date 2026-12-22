@@ -174,6 +174,11 @@ then
 fi
 if stepWillRun RunPROFUMO
 then
+    #wishart filtering of single-run data uses the output name for its concatenated files, next to the per-run files
+    if ((NumWishart > 0)) && [[ "$ConcatName" == "" && "@$fMRINames@" == *"@$OutputfMRIName@"* ]]
+    then
+        log_Err_Abort "when filtering single-run data, --output-fmri-name must not be the same as any run in --fmri-names: '$OutputfMRIName'"
+    fi
     if ((NumWishart == 0)) && [[ ! -f "$ProfumoConfig" ]]
     then
         log_Err_Abort "PROFUMO config file not found: '$ProfumoConfig'"
@@ -273,6 +278,7 @@ do
                 wfSettings="subjects=$SubjlistRaw
 runs=$fMRINames
 concat=$ConcatName
+outname=$OutputfMRIName
 reg=$RegName
 proc=$fMRIProcSTRING
 mesh=$LowResMesh
@@ -427,11 +433,11 @@ vaweight=$VAweightBool"
 
                             if ((${#demeanVNArray[@]} > 0))
                             then
-                                concatDemeanVNFile="${WFDir}/${Subject}/CONCAT_Atlas${RegString}_${fMRIProcSTRING}_demean_vn.dtseries.nii"
-                                concatMeanFile="${WFDir}/${Subject}/CONCAT_Atlas${RegString}_${fMRIProcSTRING}_mean.dscalar.nii"
-                                concatVNFile="${WFDir}/${Subject}/CONCAT_Atlas${RegString}_${fMRIProcSTRING}_vn.dscalar.nii"
-                                concatInFile="${WFDir}/${Subject}/CONCAT_Atlas${RegString}_${fMRIProcSTRING}.dtseries.nii"
-                                concatOutFile="${WFDir}/${Subject}/CONCAT_Atlas${RegString}_${fMRIProcSTRING}_WF.dtseries.nii"
+                                concatDemeanVNFile="${WFDir}/${Subject}/${OutputfMRIName}_Atlas${RegString}_${fMRIProcSTRING}_demean_vn.dtseries.nii"
+                                concatMeanFile="${WFDir}/${Subject}/${OutputfMRIName}_Atlas${RegString}_${fMRIProcSTRING}_mean.dscalar.nii"
+                                concatVNFile="${WFDir}/${Subject}/${OutputfMRIName}_Atlas${RegString}_${fMRIProcSTRING}_vn.dscalar.nii"
+                                concatInFile="${WFDir}/${Subject}/${OutputfMRIName}_Atlas${RegString}_${fMRIProcSTRING}.dtseries.nii"
+                                concatOutFile="${WFDir}/${Subject}/${OutputfMRIName}_Atlas${RegString}_${fMRIProcSTRING}_WF.dtseries.nii"
 
                                 wb_command -cifti-merge "$concatDemeanVNFile" "${demeanVNArray[@]}"
                                 wb_command -cifti-average "$concatMeanFile" "${meanArray[@]}"
