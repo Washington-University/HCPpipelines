@@ -127,11 +127,19 @@ fi
 # https://balsa.wustl.edu/myelin/download?dirName=public&filepath=profumo_v2.sif
 ProfumoSingularity="$HCPPIPEDIR/PFM/profumo_v2.sif" 
 
+RegString=""
+if [[ "$RegName" != "" ]]
+then
+    RegString="_$RegName"
+fi
+
 # general settings
 # set the start step beginning from RunPROFUMO which is by default the first step
 StartStep="RunPROFUMO"
 StopStep="GroupPFMs"
-NumWishart="6"
+# number of Wishart distributions for prefiltering, 0 to skip.  Currently requires multi-run (concatenated) data, so ConcatName below must also be set to use this
+# variance normalization and vertex area weighting of the PROFUMO input are also only applied when this is greater than 0
+NumWishart="0"
 KeepWishartFiles="NO"
 
 # set how many subjects to do in parallel (local, not cluster-distributed) during RSN regression, defaults to all detected physical cores, '-1'
@@ -159,9 +167,9 @@ fMRIResolution="2.0"
 # set the PFM dimensionality
 PFMdim="76" 
 
-PFMFolder=${StudyFolder}/$GroupAverageName/MNINonLinear/Results/${OutputfMRIName}_PFM_d${PFMdim}
+PFMFolder="${StudyFolder}/$GroupAverageName/MNINonLinear/Results/${OutputfMRIName}_PFM_d${PFMdim}"
 # Reference image for PROFUMO
-RefImage="${StudyFolder}/$GroupAverageName/MNINonLinear/Results/${OutputfMRIName}/${OutputfMRIName}_Atlas_MSMAll_hp${HighPass}_clean_rclean_tclean_meanvn.dscalar.nii"
+RefImage="${StudyFolder}/$GroupAverageName/MNINonLinear/Results/${OutputfMRIName}/${OutputfMRIName}_Atlas${RegString}_hp${HighPass}_clean_rclean_tclean_meanvn.dscalar.nii"
 
 # set the file name component representing the preprocessing already done
 fMRIProcSTRING="hp${HighPass}_clean_rclean_tclean"
@@ -177,7 +185,7 @@ FixLegacyBiasString="NO"
 ScaleFactor="0.01"
 
 # Volume template file
-VolumeTemplateCIFTI="${HOME}/data/HCPpipelines_ExampleData/${GroupAverageName}/MNINonLinear/${GroupAverageName}_CIFTIVolumeTemplate_${OutputfMRIName}.${fMRIResolution}.dscalar.nii"
+VolumeTemplateCIFTI="${StudyFolder}/${GroupAverageName}/MNINonLinear/${GroupAverageName}_CIFTIVolumeTemplate_${OutputfMRIName}.${fMRIResolution}.dscalar.nii"
 
 ## PROFUMO settings
 ProfumoConfig="${PFMFolder}/dataLocations.json"  
@@ -190,21 +198,21 @@ RandomSeed="$randSeed" # random seed for PROFUMO reproducibility
 # RefImage will be auto-set based on data type below
 
 # build Profumo data location json
-mkdir -p $PFMFolder
-echo '{' > $ProfumoConfig
+mkdir -p "$PFMFolder"
+echo '{' > "$ProfumoConfig"
 for Subject in $(echo $Subjlist | tr "@" "\n"); do
-    echo -e "\t\"$Subject\": {" >> $ProfumoConfig
+    echo -e "\t\"$Subject\": {" >> "$ProfumoConfig"
     for fMRIName in $(echo $fMRINames | tr "@" "\n"); do
         runFile="${StudyFolder}/${Subject}/MNINonLinear/Results/${fMRIName}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}.dtseries.nii"
-        if [[ -e $runFile ]]; then
-            echo -e "\t\t\"$fMRIName\": \"$runFile\"," >> $ProfumoConfig
+        if [[ -e "$runFile" ]]; then
+            echo -e "\t\t\"$fMRIName\": \"$runFile\"," >> "$ProfumoConfig"
         fi
     done
-    perl -pi -e 'if (eof) { s/,$// }' $ProfumoConfig  # remove trailing comma
-    echo -e "\t}," >> $ProfumoConfig
+    perl -pi -e 'if (eof) { s/,$// }' "$ProfumoConfig"  # remove trailing comma
+    echo -e "\t}," >> "$ProfumoConfig"
 done
-perl -pi -e 'if (eof) { s/,$// }' $ProfumoConfig  # remove trailing comma
-echo "}" >> $ProfumoConfig
+perl -pi -e 'if (eof) { s/,$// }' "$ProfumoConfig"  # remove trailing comma
+echo "}" >> "$ProfumoConfig"
 
 # PFM pipeline execution
 echo "Starting PFM postprocessing pipeline"
@@ -226,7 +234,7 @@ echo "PFM dimension: ${PFMdim}"
                                 --low-res-mesh="$LowResMesh" \
                                 --runs-timepoints="$subjectExpectedTimepoints" \
                                 --fix-legacy-bias="$FixLegacyBiasString" \
-                                --num-wishart="$NumWishart"\
+                                --num-wishart="$NumWishart" \
                                 --scale-factor="$ScaleFactor" \
                                 --starting-step="$StartStep" \
                                 --stop-after-step="$StopStep" \
