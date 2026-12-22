@@ -86,11 +86,20 @@ case "$MatlabMode" in
             fi
             matlab_args+="'$thisarg'"
         done
+        #matlab exits with status 0 after an error when code is provided on stdin, so catch errors and exit explicitly
         matlabcode="
-            addpath('$HCPPIPEDIR/global/matlab');
-            addpath('$this_script_dir');
-            addpath('$HCPCIFTIRWDIR');
-            GroupPFMs($matlab_args);"
+            try
+                addpath('$HCPPIPEDIR/global/matlab');
+                addpath('$this_script_dir');
+                addpath('$HCPCIFTIRWDIR');
+                GroupPFMs($matlab_args);
+            catch err
+                fprintf(2, '%s\n', err.message);
+                for i = 1:numel(err.stack)
+                    fprintf(2, '    in %s, line %d\n', err.stack(i).name, err.stack(i).line);
+                end
+                exit(1);
+            end"
 
         log_Msg "running matlab code: $matlabcode"
         "${matlab_interpreter[@]}" <<<"$matlabcode"

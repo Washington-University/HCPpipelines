@@ -56,7 +56,7 @@ matlab_argarray=("$inputFile" "$outputFile" "$numWisharts")
 
 case "$MatlabMode" in
     (0)
-        matlab_cmd=("$this_script_dir/Compiled_WishartFilter/run_WishartFilter.sh" "$MATLAB_COMPILER_RUNTIME" "${matlab_argarray[@]}")
+        matlab_cmd=("$this_script_dir/Compiled_ApplyWFProfumo/run_ApplyWFProfumo.sh" "$MATLAB_COMPILER_RUNTIME" "${matlab_argarray[@]}")
         log_Msg "running compiled matlab command: ${matlab_cmd[*]}"
         "${matlab_cmd[@]}"
         ;;
@@ -70,12 +70,21 @@ case "$MatlabMode" in
             fi
             matlab_args+="'$thisarg'"
         done
+        #matlab exits with status 0 after an error when code is provided on stdin, so catch errors and exit explicitly
         matlabcode="
-            addpath('$HCPPIPEDIR/global/matlab/icaDim');
-            addpath('$HCPPIPEDIR/global/matlab');
-            addpath('$this_script_dir');
-            addpath('$HCPCIFTIRWDIR');
-            ApplyWFProfumo($matlab_args);"
+            try
+                addpath('$HCPPIPEDIR/global/matlab/icaDim');
+                addpath('$HCPPIPEDIR/global/matlab');
+                addpath('$this_script_dir');
+                addpath('$HCPCIFTIRWDIR');
+                ApplyWFProfumo($matlab_args);
+            catch err
+                fprintf(2, '%s\n', err.message);
+                for i = 1:numel(err.stack)
+                    fprintf(2, '    in %s, line %d\n', err.stack(i).name, err.stack(i).line);
+                end
+                exit(1);
+            end"
 
         log_Msg "running matlab code: $matlabcode"
         "${matlab_interpreter[@]}" <<<"$matlabcode"
