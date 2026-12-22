@@ -348,14 +348,15 @@ vaweight=$VAweightBool"
                                     --num-wishart="$NumWishart" \
                                     --matlab-run-mode="$MatlabMode"
 
-                                if [[ "$VAweightBool" == 1 ]]; then
-                                    # create temporary VA_norm cifti with volume grayordinates filled with ones areas for weighting 
+                                if ((VAweightBool)); then
+                                    # create temporary VA_norm cifti with volume grayordinates filled with ones for weighting
+                                    # use the single-map vn file as the template, so the junk volume file is small
                                     VAnorm=${StudyFolder}/${Subject}/${T1wFolder}/fsaverage_LR${LowResMesh}k/${Subject}.midthickness${RegString}_va_norm.${LowResMesh}k_fs_LR.dscalar.nii
                                     tempfiles_create "tmp_VAgray_XXXXXX.dscalar.nii" tmp_VAgray_file
                                     tempfiles_create "tmp_jnk_XXXXXX.nii.gz" tmp_jnk_file
                                     tempfiles_create "tmp_roi_XXXXXX.nii.gz" tmp_roi_file
-                                    wb_command -cifti-separate "${concatOutFile}" COLUMN -volume-all "$tmp_jnk_file" -roi "$tmp_roi_file" -crop
-                                    wb_command -cifti-create-dense-from-template "${concatOutFile}" "$tmp_VAgray_file" -cifti "$VAnorm" -volume-all "$tmp_roi_file" -from-cropped
+                                    wb_command -cifti-separate "${clean_VN}" COLUMN -volume-all "$tmp_jnk_file" -roi "$tmp_roi_file" -crop
+                                    wb_command -cifti-create-dense-from-template "${clean_VN}" "$tmp_VAgray_file" -cifti "$VAnorm" -volume-all "$tmp_roi_file" -from-cropped
                                 fi
                                                                                   
                                 # Split back into individual runs and restore means
@@ -375,14 +376,14 @@ vaweight=$VAweightBool"
                                         #  For model-free analyses (i.e., not task-GLM) that prefer single runs, it is best to simply deconcatenate the runs.  
                                         #  If variance normalization is desired, use the same _clean_vn file from the concatenated folder for each run, rather than the original _vn files, 
                                         #  which may cause extreme values in areas of little or no signal and require more complex handling.
-                                        if [[ "$VarNormBool" == 1 ]];then
+                                        if ((VarNormBool)); then
                                             log_Msg "Normalizing variance"
                                             wb_command -cifti-math "(TCS / clean_VN)" "${outFile}" \
                                                 -var TCS "${outFile}" \
                                                 -var clean_VN "${clean_VN}" -select 1 1 -repeat
                                         fi
 
-                                        if [[ "$VAweightBool" == 1 ]];then
+                                        if ((VAweightBool)); then
                                             log_Msg "Weighting data by average vertex areas"
                                             wb_command -cifti-math "(TCS * VA)" "${outFile}" \
                                                 -var TCS "${outFile}" \
@@ -447,14 +448,15 @@ vaweight=$VAweightBool"
                                     --num-wishart="$NumWishart" \
                                     --matlab-run-mode="$MatlabMode"
 
-                                if [[ "$VAweightBool" == 1 ]]; then
-                                    # create temporary VA_norm cifti with volume grayordinates filled with mean areas for weighting
+                                if ((VAweightBool)); then
+                                    # create temporary VA_norm cifti with volume grayordinates filled with ones for weighting
+                                    # use the single-map vn file as the template, so the junk volume file is small
                                     VAnorm=${StudyFolder}/${Subject}/${T1wFolder}/fsaverage_LR${LowResMesh}k/${Subject}.midthickness${RegString}_va_norm.${LowResMesh}k_fs_LR.dscalar.nii
                                     tempfiles_create "tmp_VAgray_XXXXXX.dscalar.nii" tmp_VAgray_file
                                     tempfiles_create "tmp_jnk_XXXXXX.nii.gz" tmp_jnk_file
                                     tempfiles_create "tmp_roi_XXXXXX.nii.gz" tmp_roi_file
-                                    wb_command -cifti-separate "${concatOutFile}" COLUMN -volume-all "$tmp_jnk_file" -roi "$tmp_roi_file" -crop
-                                    wb_command -cifti-create-dense-from-template "${concatOutFile}" "$tmp_VAgray_file" -cifti "$VAnorm" -volume-all "$tmp_roi_file" -from-cropped
+                                    wb_command -cifti-separate "${concatVNFile}" COLUMN -volume-all "$tmp_jnk_file" -roi "$tmp_roi_file" -crop
+                                    wb_command -cifti-create-dense-from-template "${concatVNFile}" "$tmp_VAgray_file" -cifti "$VAnorm" -volume-all "$tmp_roi_file" -from-cropped
                                 fi
 
                                 # Split back into runs. The WF output keeps the grand mean and average-VN
@@ -472,14 +474,14 @@ vaweight=$VAweightBool"
                                         outFile="${WFDir}/${Subject}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}_WF.dtseries.nii"
                                         wb_command -cifti-merge "$outFile" -cifti "$concatOutFile" -index "$startIdx" -up-to "$endIdx" # naive splitting
 
-                                        if [[ "$VarNormBool" == 1 ]];then
+                                        if ((VarNormBool)); then
                                             log_Msg "Normalizing variance by the average of the runs' VN files"
                                             wb_command -cifti-math "(TCS / VN)" "${outFile}" \
                                                 -var TCS "${outFile}" \
                                                 -var VN "${concatVNFile}" -select 1 1 -repeat
                                         fi
 
-                                        if [[ "$VAweightBool" == 1 ]];then
+                                        if ((VAweightBool)); then
                                             log_Msg "Weighting data by average vertex areas"
                                             wb_command -cifti-math "(TCS * VA)" "${outFile}" \
                                                 -var TCS "${outFile}" \
