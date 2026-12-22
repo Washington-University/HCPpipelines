@@ -26,10 +26,8 @@ TR = str2double(TR);
 VarNormBool = logical(str2double(VarNormBool));
 VAweightBool = logical(str2double(VAweightBool));
 wbcommand = 'wb_command';
-
-if strcmp(ConcatName, '') && (VarNormBool || VAweightBool)
-    error('undoing variance normalization or vertex area weighting is only supported for concatenated data, ConcatName must not be empty');
-end
+T1wFolder='T1w'; % location of individuals' ACPC-aligned physical-space images
+AtlasSpaceFolder='MNINonLinear'; % location of template-space images
 
 %% Main loop: Process each subject
 numProcessed = 0;
@@ -42,10 +40,10 @@ for s = 1:numel(Subjlist)
     subfMRINames = {};
     if ~strcmp(ConcatName, '')
         % Multi-run data: check if concatenated dataset exists
-        if exist([StudyFolder '/' Subjlist{s} '/MNINonLinear/Results/' ConcatName '/' ConcatName fMRIProcSTRING '.dtseries.nii'],'file')
+        if exist([StudyFolder '/' Subjlist{s} '/' AtlasSpaceFolder '/Results/' ConcatName '/' ConcatName fMRIProcSTRING '.dtseries.nii'],'file')
             c = 1;
             for r = 1:numel(fMRINames)
-                if exist([StudyFolder '/' Subjlist{s} '/MNINonLinear/Results/' fMRINames{r} '/' fMRINames{r} fMRIProcSTRING '.dtseries.nii'],'file')
+                if exist([StudyFolder '/' Subjlist{s} '/' AtlasSpaceFolder '/Results/' fMRINames{r} '/' fMRINames{r} fMRIProcSTRING '.dtseries.nii'],'file')
                     subfMRINames{c} = fMRINames{r};
                     c = c + 1;
                 end
@@ -55,7 +53,7 @@ for s = 1:numel(Subjlist)
         % Single-run data: check which runs exist
         c = 1;
         for r = 1:numel(fMRINames)
-            if exist([StudyFolder '/' Subjlist{s} '/MNINonLinear/Results/' fMRINames{r} '/' fMRINames{r} fMRIProcSTRING '.dtseries.nii'],'file')
+            if exist([StudyFolder '/' Subjlist{s} '/' AtlasSpaceFolder '/Results/' fMRINames{r} '/' fMRINames{r} fMRIProcSTRING '.dtseries.nii'],'file')
                 subfMRINames{c} = fMRINames{r};
                 c = c + 1;
             end
@@ -64,12 +62,20 @@ for s = 1:numel(Subjlist)
   
     %% Process subject if valid runs found
     if numel(subfMRINames) ~= 0
-    
         numProcessed = numProcessed + 1;
+        % VN file(s): the concat _vn for multi-run data, or each run's _vn for single runs
+        if ~strcmp(ConcatName, '')
+            vnFiles = {[StudyFolder '/' Subjlist{s} '/' AtlasSpaceFolder '/Results/' ConcatName '/' ConcatName fMRIProcSTRING '_vn.dscalar.nii']};
+        else
+            vnFiles = cell(1, numel(subfMRINames));
+            for r = 1:numel(subfMRINames)
+                vnFiles{r} = [StudyFolder '/' Subjlist{s} '/' AtlasSpaceFolder '/Results/' subfMRINames{r} '/' subfMRINames{r} fMRIProcSTRING '_vn.dscalar.nii'];
+            end
+        end
         if VAweightBool
           %  create temporary VA_norm cifti with volume grayordinates filled with ones areas for weighting 
-          ciftiTemplate = [StudyFolder '/' Subjlist{s} '/MNINonLinear/Results/' ConcatName '/' ConcatName fMRIProcSTRING '_vn.dscalar.nii']; % use clean_VN as cifti template
-          VAnorm = [StudyFolder '/' Subjlist{s} '/T1w/fsaverage_LR' LowResMesh 'k/' Subjlist{s} '.midthickness' RegString '_va_norm.' LowResMesh 'k_fs_LR.dscalar.nii'];
+          ciftiTemplate = vnFiles{1}; % any _vn file works as the grayordinate template
+          VAnorm = [StudyFolder '/' Subjlist{s} '/' T1wFolder '/fsaverage_LR' LowResMesh 'k/' Subjlist{s} '.midthickness' RegString '_va_norm.' LowResMesh 'k_fs_LR.dscalar.nii'];
           tmp_VAgray_file = [tempname '.dscalar.nii'];
           tmp_jnk_file = [tempname '.nii.gz'];
           tmp_roi_file = [tempname '.nii.gz'];
@@ -114,11 +120,11 @@ for s = 1:numel(Subjlist)
 
         %% Save non-map results
         % Save original and amplitude-modulated time courses and spectra
-        ciftisave(PFMTCSorig, [StudyFolder '/' Subjlist{s} '/MNINonLinear/fsaverage_LR' LowResMesh 'k/' Subjlist{s} '.' OutputSTRING RegString '_ts_orig.' LowResMesh 'k_fs_LR.sdseries.nii'], wbcommand);
-        ciftisave(PFMSpectraorig, [StudyFolder '/' Subjlist{s} '/MNINonLinear/fsaverage_LR' LowResMesh 'k/' Subjlist{s} '.' OutputSTRING RegString '_spectra_orig.' LowResMesh 'k_fs_LR.sdseries.nii'], wbcommand);
+        ciftisave(PFMTCSorig, [StudyFolder '/' Subjlist{s} '/' AtlasSpaceFolder '/fsaverage_LR' LowResMesh 'k/' Subjlist{s} '.' OutputSTRING RegString '_ts_orig.' LowResMesh 'k_fs_LR.sdseries.nii'], wbcommand);
+        ciftisave(PFMSpectraorig, [StudyFolder '/' Subjlist{s} '/' AtlasSpaceFolder '/fsaverage_LR' LowResMesh 'k/' Subjlist{s} '.' OutputSTRING RegString '_spectra_orig.' LowResMesh 'k_fs_LR.sdseries.nii'], wbcommand);
 
-        ciftisave(PFMTCS, [StudyFolder '/' Subjlist{s} '/MNINonLinear/fsaverage_LR' LowResMesh 'k/' Subjlist{s} '.' OutputSTRING RegString '_ts.' LowResMesh 'k_fs_LR.sdseries.nii'], wbcommand);
-        ciftisave(PFMSpectra, [StudyFolder '/' Subjlist{s} '/MNINonLinear/fsaverage_LR' LowResMesh 'k/' Subjlist{s} '.' OutputSTRING RegString '_spectra.' LowResMesh 'k_fs_LR.sdseries.nii'], wbcommand);
+        ciftisave(PFMTCS, [StudyFolder '/' Subjlist{s} '/' AtlasSpaceFolder '/fsaverage_LR' LowResMesh 'k/' Subjlist{s} '.' OutputSTRING RegString '_ts.' LowResMesh 'k_fs_LR.sdseries.nii'], wbcommand);
+        ciftisave(PFMSpectra, [StudyFolder '/' Subjlist{s} '/' AtlasSpaceFolder '/fsaverage_LR' LowResMesh 'k/' Subjlist{s} '.' OutputSTRING RegString '_spectra.' LowResMesh 'k_fs_LR.sdseries.nii'], wbcommand);
 
         %% Handle maps
         % don't modify the PROFUMO outputs in place, so that rerunning this doesn't apply the corrections twice
@@ -127,8 +133,14 @@ for s = 1:numel(Subjlist)
         % restore variance
         if VarNormBool
             fprintf('Restoring variance\n');
-            clean_VN = ciftiopen([StudyFolder '/' Subjlist{s} '/MNINonLinear/Results/' ConcatName '/' ConcatName fMRIProcSTRING '_vn.dscalar.nii'], wbcommand);
-            maps.cdata = maps.cdata .* repmat(clean_VN.cdata, 1, size(maps.cdata, 2));
+            % average VN across runs (a single file for multi-run concat)
+            clean_VN = 0;
+            for v = 1:numel(vnFiles)
+                runVN = ciftiopen(vnFiles{v}, wbcommand);
+                clean_VN = clean_VN + runVN.cdata;
+            end
+            clean_VN = clean_VN / numel(vnFiles);
+            maps.cdata = maps.cdata .* repmat(clean_VN, 1, size(maps.cdata, 2));
         end
 
         % divide out vertex area weights
@@ -138,8 +150,8 @@ for s = 1:numel(Subjlist)
             maps.cdata = maps.cdata ./ repmat(VAgray.cdata, 1, size(maps.cdata, 2));
         end
         
-        % Save PFM maps to subject's MNINonLinear/fsaverage_LR<LowResMesh> space directory
-        ciftisave(maps, [StudyFolder '/' Subjlist{s} '/MNINonLinear/fsaverage_LR' LowResMesh 'k/' Subjlist{s} '.' OutputSTRING RegString '_origmaps.' LowResMesh 'k_fs_LR.dscalar.nii'], wbcommand);
+        % Save PFM maps to subject's AtlasSpaceFolder/fsaverage_LR<LowResMesh> space directory
+        ciftisave(maps, [StudyFolder '/' Subjlist{s} '/' AtlasSpaceFolder '/fsaverage_LR' LowResMesh 'k/' Subjlist{s} '.' OutputSTRING RegString '_origmaps.' LowResMesh 'k_fs_LR.dscalar.nii'], wbcommand);
 
         % clean up temporary files
         if VAweightBool

@@ -15,6 +15,7 @@ function GroupPFMs(StudyFolder, SubjlistRaw, PFMdim, OutputSTRING, RegName, LowR
 
 %% Initialize parameters
 wbcommand = 'wb_command';
+AtlasSpaceFolder='MNINonLinear'; % location of template-space images
 
 %% Parse input arguments
 subjList = regexp(SubjlistRaw,'@','split');
@@ -26,7 +27,7 @@ if nargin < 8; error('All arguments are required.'); end % Validate all inputs
 % subjects without valid runs are skipped by RSN regression, and don't have these outputs
 haveFiles = false(1, numel(subjList));
 for iS = 1:numel(subjList)
-  filePrefix = [StudyFolder '/' subjList{iS} '/MNINonLinear/fsaverage_LR' LowResMesh 'k/' subjList{iS} '.' OutputSTRING '_DR' RegName];
+  filePrefix = [StudyFolder '/' subjList{iS} '/' AtlasSpaceFolder '/fsaverage_LR' LowResMesh 'k/' subjList{iS} '.' OutputSTRING '_DR' RegName];
   fileSuffixes = {['.' LowResMesh 'k_fs_LR.dscalar.nii'], ['_vol.' LowResMesh 'k_fs_LR.dscalar.nii'], ['_ts.' LowResMesh 'k_fs_LR.sdseries.nii'], ['_spectra.' LowResMesh 'k_fs_LR.sdseries.nii']};
   haveFiles(iS) = all(cellfun(@(suffix) exist([filePrefix suffix], 'file') == 2, fileSuffixes));
   if ~haveFiles(iS)
@@ -50,7 +51,7 @@ nFull = 0; % number of subjects with the expected number of timepoints
 %% Load and accumulate individual subject results
 for iS = 1:nS
   subj = subjList{iS};
-  subjDir = [StudyFolder '/' subj '/MNINonLinear/fsaverage_LR' LowResMesh 'k'];
+  subjDir = [StudyFolder '/' subj '/' AtlasSpaceFolder '/fsaverage_LR' LowResMesh 'k'];
   fprintf('Processing %s ... \n', subj);
   
   %% Load individual PFM results from standard subject locations
