@@ -671,7 +671,7 @@ for Map in ${GreyScaleMaps} ${VideenMaps} ${DistortionMaps} ; do
 					if [ $Mesh = ${HighResMesh} ] ; then
 						spec_file=${StudyFolder}/${GroupAverageName}/${AtlasName}/${GroupAverageName}${SpecRegSTRING}.${Mesh}k_fs_LR.wb.spec
 					else
-						spec_file=${StudyFolder}/${GroupAverageName}/fsaverage_LR${Mesh}k/${AtlasName}/${GroupAverageName}${SpecRegSTRING}.${Mesh}k_fs_LR.wb.spec
+						spec_file=${StudyFolder}/${GroupAverageName}/${AtlasName}/fsaverage_LR${Mesh}k/${GroupAverageName}${SpecRegSTRING}.${Mesh}k_fs_LR.wb.spec
 					fi
 					${Caret7_Command} -add-to-spec-file ${spec_file} INVALID ${avgcifti}
 				done
