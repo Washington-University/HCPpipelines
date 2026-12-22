@@ -588,31 +588,36 @@ for Mesh in ${HighResMesh} ${LowResMeshes} ; do
 
 	#rm ${ciftivar1} ${ciftivar2}
 
-	spec_file=${CommonFolder}/${GroupAverageName}${SpecRegSTRING}.${Mesh}k_fs_LR.wb.spec
-	for Hemisphere in L R ; do
-		if [ ${Hemisphere} = "L" ] ; then
-			Structure="CORTEX_LEFT"
-		elif [ ${Hemisphere} = "R" ] ; then
-			Structure="CORTEX_RIGHT"
+	
+	for AtlasName in "${Atlas[@]}" ; do
+		if [ $Mesh = ${HighResMesh} ] ; then
+			spec_file=${StudyFolder}/${GroupAverageName}/${AtlasName}/${GroupAverageName}${SpecRegSTRING}.${Mesh}k_fs_LR.wb.spec
+		else
+			spec_file=${StudyFolder}/${GroupAverageName}/${AtlasName}/fsaverage_LR${Mesh}k/${GroupAverageName}${SpecRegSTRING}.${Mesh}k_fs_LR.wb.spec
 		fi
-		cifti_in=${CommonFolder}/${GroupAverageName}.midthickness${RegSTRING}_va.${Mesh}k_fs_LR.dscalar.nii
-		metric=${CommonFolder}/${GroupAverageName}.${Hemisphere}.midthickness${RegSTRING}_va.${Mesh}k_fs_LR.shape.gii
-		${Caret7_Command} -cifti-separate ${cifti_in} COLUMN -metric ${Structure} ${metric}
+		for Hemisphere in L R ; do
+			if [ ${Hemisphere} = "L" ] ; then
+				Structure="CORTEX_LEFT"
+			elif [ ${Hemisphere} = "R" ] ; then
+				Structure="CORTEX_RIGHT"
+			fi
+			cifti_in=${CommonFolder}/${GroupAverageName}.midthickness${RegSTRING}_va.${Mesh}k_fs_LR.dscalar.nii
+			metric=${CommonFolder}/${GroupAverageName}.${Hemisphere}.midthickness${RegSTRING}_va.${Mesh}k_fs_LR.shape.gii
+			${Caret7_Command} -cifti-separate ${cifti_in} COLUMN -metric ${Structure} ${metric}
 
-		surface=${CommonFolder}/${GroupAverageName}.${Hemisphere}.midthickness${RegSTRING}.${Mesh}k_fs_LR.surf.gii
-		${Caret7_Command} -metric-dilate ${metric} ${surface} 10 ${metric} -nearest
+			surface=${CommonFolder}/${GroupAverageName}.${Hemisphere}.midthickness${RegSTRING}.${Mesh}k_fs_LR.surf.gii
+			${Caret7_Command} -metric-dilate ${metric} ${surface} 10 ${metric} -nearest
 
-		${Caret7_Command} -add-to-spec-file ${spec_file} ${Structure} ${metric}
-		# What is the role of these dilated va files, and why are they left as metric (rather than converted to cifti)?
-		# A: Probably used as part of some computations for MG's semi-automated parcellation.
-
+			${Caret7_Command} -add-to-spec-file ${spec_file} ${Structure} ${metric}
+			# What is the role of these dilated va files, and why are they left as metric (rather than converted to cifti)?
+			# A: Probably used as part of some computations for MG's semi-automated parcellation.
+		done
+		${Caret7_Command} -add-to-spec-file ${spec_file} INVALID ${StudyFolder}/${GroupAverageName}/${AtlasName}/${GroupAverageName}_Average${T1wName}.nii.gz
+		${Caret7_Command} -add-to-spec-file ${spec_file} INVALID ${StudyFolder}/${GroupAverageName}/${AtlasName}/${GroupAverageName}_Average${T2wName}.nii.gz
+		${Caret7_Command} -add-to-spec-file ${spec_file} INVALID ${StudyFolder}/${GroupAverageName}/${AtlasName}/${GroupAverageName}_AverageT1wDividedByT2w.nii.gz
 	done
 
 	log_Msg "Completed merging and averaging of the vertex area files for ${Mesh}k mesh"
-
-	${Caret7_Command} -add-to-spec-file ${spec_file} INVALID ${CommonAtlasFolder}/${GroupAverageName}_Average${T1wName}.nii.gz
-	${Caret7_Command} -add-to-spec-file ${spec_file} INVALID ${CommonAtlasFolder}/${GroupAverageName}_Average${T2wName}.nii.gz
-	${Caret7_Command} -add-to-spec-file ${spec_file} INVALID ${CommonAtlasFolder}/${GroupAverageName}_AverageT1wDividedByT2w.nii.gz
 done
 
 log_Msg "Completed all operations on vertex areas"
