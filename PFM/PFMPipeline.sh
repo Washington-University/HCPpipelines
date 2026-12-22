@@ -31,7 +31,7 @@ opts_AddMandatory '--subject-list' 'SubjlistRaw' '100206@100307...' "list of sub
 opts_AddMandatory '--fmri-names' 'fMRINames' 'rfMRI_REST1_LR@rfMRI_REST1_RL...' "list of fmri run names separated by @s"
 opts_AddMandatory '--output-fmri-name' 'OutputfMRIName' 'rfMRI_REST' "name to use for PFM pipeline outputs"
 opts_AddMandatory '--output-string' 'OutputSTRING' 'string' "output string for individual subject files (typically includes dimension, group name, and seed)"
-opts_AddMandatory '--proc-string' 'fMRIProcSTRING' 'string' "file name component representing the preprocessing already done, e.g. '_Atlas_MSMAll_hp0_clean_tclean'"
+opts_AddMandatory '--proc-string' 'fMRIProcSTRING' 'string' "file name component representing the preprocessing already done, e.g. 'hp0_clean_tclean' ('_Atlas', the registration string, and an underscore are prepended automatically)"
 opts_AddMandatory '--group-average-name' 'GroupAverageName' 'string' 'name to use for the group output folder'
 opts_AddMandatory '--pfm-dimension' 'PFMdim' 'integer' "PFM dimensionality (e.g., 76, 92, 65)"
 opts_AddMandatory '--pfm-folder' 'PFMFolder' 'path' "path to PFM results folder containing Results.ppp"
@@ -56,8 +56,8 @@ opts_AddOptional '--num-wishart' 'NumWishart' 'integer' "number of Wishart filte
 
 # Post-Wishart filter specific parameters (only used if --num-wishart > 0)
 opts_AddOptional '--keep-wishart-files' 'KeepWishartFiles' 'YES or NO' "keep Wishart-filtered files after PROFUMO instead of deleting (default NO)" 'NO'
-opts_AddOptional '--variance-normalization' 'VarNorm' 'YES or NO' "Variance normalize data before PROFUMO (default YES)" 'YES'
-opts_AddOptional '--weight-vertex-areas' 'VAweight' 'YES or NO' "Weight data by vertex areas before PROFUMO (default YES)" 'YES'
+opts_AddOptional '--variance-normalization' 'VarNorm' 'YES or NO' "Variance normalize data before PROFUMO, only applied if --num-wishart > 0 (default YES)" 'YES'
+opts_AddOptional '--weight-vertex-areas' 'VAweight' 'YES or NO' "Weight data by vertex areas before PROFUMO, only applied if --num-wishart > 0 (default YES)" 'YES'
 
 #optional parameters
 opts_AddOptional '--low-res-mesh' 'LowResMesh' 'string' "mesh resolution, like '32' for 32k_fs_LR" '32'
@@ -134,6 +134,117 @@ then
     RegString="_$RegName"
 fi
 
+#variance normalization and vertex area weighting are only applied to the PROFUMO input as part of the wishart filtering code,
+#so PostPROFUMO must only undo them when that code was used
+if ((NumWishart == 0))
+then
+    if ((VarNormBool || VAweightBool))
+    then
+        log_Warn "--num-wishart is 0, so variance normalization and vertex area weighting will not be applied (or undone)"
+    fi
+    VarNormBool=0
+    VAweightBool=0
+fi
+
+function stepWillRun()
+{
+    local ind
+    ind=$(stepNameToInd "$1")
+    ((ind >= startInd && ind <= stopAfterInd))
+}
+
+#check inputs before doing anything slow, or removing any previous outputs
+if stepWillRun RunPROFUMO || stepWillRun PostPROFUMO
+then
+    if [[ "$ProfumoSingularity" == "" ]]
+    then
+        log_Err_Abort "PROFUMO singularity container must be specified with --profumo-singularity"
+    fi
+    #allow things like docker://...
+    if [[ "$ProfumoSingularity" != *://* && ! -e "$ProfumoSingularity" ]]
+    then
+        log_Err_Abort "PROFUMO singularity container not found: '$ProfumoSingularity'"
+    fi
+    if [[ "$RefImage" == "" ]]
+    then
+        log_Err_Abort "Reference image must be specified with --ref-image"
+    fi
+fi
+if stepWillRun RunPROFUMO
+then
+    if ((NumWishart == 0)) && [[ ! -f "$ProfumoConfig" ]]
+    then
+        log_Err_Abort "PROFUMO config file not found: '$ProfumoConfig'"
+    fi
+    if [[ "$InitialMaps" != "" && ! -f "$InitialMaps" ]]
+    then
+        log_Err_Abort "PROFUMO initial maps file not found: '$InitialMaps'"
+    fi
+fi
+if stepWillRun PostPROFUMO
+then
+    if [[ ! -f "$RefImage" ]]
+    then
+        log_Err_Abort "Reference image not found: '$RefImage'"
+    fi
+    if ! stepWillRun RunPROFUMO && [[ ! -d "$PFMFolder/Analysis.pfm" ]]
+    then
+        log_Err_Abort "PROFUMO output not found, run the RunPROFUMO step first: '$PFMFolder/Analysis.pfm'"
+    fi
+fi
+if [[ "$MatlabMode" == "0" ]]
+then
+    compiledNeeded=()
+    if stepWillRun RunPROFUMO && ((NumWishart > 0)); then compiledNeeded+=(ApplyWFProfumo); fi
+    if stepWillRun PostPROFUMO; then compiledNeeded+=(PostPROFUMO); fi
+    if stepWillRun GroupPFMs; then compiledNeeded+=(GroupPFMs); fi
+    for funcName in ${compiledNeeded[@]+"${compiledNeeded[@]}"}
+    do
+        if [[ ! -f "$HCPPIPEDIR/PFM/scripts/Compiled_$funcName/run_$funcName.sh" ]]
+        then
+            log_Err_Abort "compiled matlab for $funcName not found, run PFM/scripts/Compile_MATLAB_code.sh or use a different --matlab-run-mode"
+        fi
+    done
+fi
+
+#print the (unescaped) path of every .nii file in a PROFUMO json config, one per line
+function listConfigNiftis()
+{
+    perl -0777 -ne 'while (m{"((?:[^"\\]|\\.)*\.nii)"}g) { my $p = $1; $p =~ s{\\(.)}{$1}g; print "$p\n"; }' "$1"
+}
+
+#true if the file is little-endian nifti-2 with its data 16-byte aligned
+function isAlignedCifti2()
+{
+    perl -e 'open(my $f, "<:raw", $ARGV[0]) or die "unable to open $ARGV[0]\n"; my $h; (read($f, $h, 176) // 0) == 176 or exit 1;
+        exit((unpack("l<", $h) == 540 && unpack("q<", substr($h, 168, 8)) % 16 == 0) ? 0 : 1);' "$1"
+}
+
+#add a folder to the container bind mounts, unless something already covers it
+bindArgs=()
+boundDirs=()
+function addBind()
+{
+    local dir boundDir
+    dir=$(cd -- "$1" && pwd) || log_Err_Abort "folder not found: '$1'"
+    if [[ "$dir" == "/" ]]
+    then
+        return 0
+    fi
+    for boundDir in ${boundDirs[@]+"${boundDirs[@]}"}
+    do
+        if [[ "$dir/" == "$boundDir"/* ]]
+        then
+            return 0
+        fi
+    done
+    boundDirs+=("$dir")
+    bindArgs+=(--bind "$dir")
+}
+#the parent folder may be /, which can't be bound, so also do the study folder itself
+addBind "$(dirname "$StudyFolder")"
+addBind "$StudyFolder"
+
 
 for ((stepInd = startInd; stepInd <= stopAfterInd; ++stepInd))
 do
@@ -147,39 +258,56 @@ do
             then
                 log_Err_Abort "PROFUMO config file must be specified with --profumo-config"
             fi
-            if [[ "$ProfumoSingularity" == "" ]]
-            then
-                log_Err_Abort "PROFUMO singularity container must be specified with --profumo-singularity"
-            fi
-            if [[ "$RefImage" == "" ]]
-            then
-                log_Err_Abort "Reference image must be specified with --ref-image"
-            fi
+            
+            mkdir -p "$PFMFolder"
             
             ProfumoConfigToUse="${ProfumoConfig}"
             if [[ "$NumWishart" -gt 0 ]]
             then
                 WFDir="${PFMFolder}/WishartFilter_WF${NumWishart}"
-                # Check if WF files already exist
-                wfComplete=true
+                # Kept WF files are only reused if they were completed with the same settings and the inputs haven't changed since.
+                # wfDoneFile is written last, so an interrupted run is never mistaken for a complete one
+                wfDoneFile="${WFDir}/wishart_settings.txt"
+                wfSettings="subjects=$SubjlistRaw
+runs=$fMRINames
+concat=$ConcatName
+reg=$RegName
+proc=$fMRIProcSTRING
+mesh=$LowResMesh
+wishart=$NumWishart
+varnorm=$VarNormBool
+vaweight=$VAweightBool"
+                wfComplete=false
+                if [[ -f "$wfDoneFile" && "$(cat "$wfDoneFile")" == "$wfSettings" ]]
+                then
+                    wfComplete=true
+                fi
                 for Subject in "${Subjlist[@]}"
                 do
                     for fMRIName in "${fMRINamesArray[@]}"
                     do
                         inputFile="${StudyFolder}/${Subject}/MNINonLinear/Results/${fMRIName}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}.dtseries.nii"
                         wfFile="${WFDir}/${Subject}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}_WF.dtseries.nii"
-                        if [[ -f "$inputFile" ]] && [[ ! -f "$wfFile" ]]
+                        if [[ -f "$inputFile" ]] && [[ ! -f "$wfFile" || "$inputFile" -nt "$wfDoneFile" ]]
                         then
                             wfComplete=false
                             break 2
                         fi
                     done
+                    concatBase="${StudyFolder}/${Subject}/MNINonLinear/Results/${ConcatName}/${ConcatName}_Atlas${RegString}_${fMRIProcSTRING}"
+                    if [[ "$ConcatName" != "" ]] && [[ "${concatBase}.dtseries.nii" -nt "$wfDoneFile" || "${concatBase}_vn.dscalar.nii" -nt "$wfDoneFile" ]]
+                    then
+                        wfComplete=false
+                        break
+                    fi
                 done
                 
                 if $wfComplete && [[ $KeepWishartBool == 1 ]]; then
                     log_Msg "WF files already exist in ${WFDir}"
                 else
                     log_Msg "Running Wishart filtering with ${NumWishart} iterations"
+                    # don't let files from different settings or an interrupted run get mixed in
+                    rm -rf "${WFDir}"
                     for Subject in "${Subjlist[@]}"
                     do
                         mkdir -p "${WFDir}/${Subject}"
@@ -190,8 +318,27 @@ do
                             concatFile="${StudyFolder}/${Subject}/MNINonLinear/Results/${ConcatName}/${ConcatName}_Atlas${RegString}_${fMRIProcSTRING}.dtseries.nii"
                             clean_VN="${StudyFolder}/${Subject}/MNINonLinear/Results/${ConcatName}/${ConcatName}_Atlas${RegString}_${fMRIProcSTRING}_vn.dscalar.nii"
                             concatOutFile="${WFDir}/${Subject}/${ConcatName}_Atlas${RegString}_${fMRIProcSTRING}_WF.dtseries.nii"
-                            if [[ -f "$concatFile" ]]
+                            if [[ ! -f "$concatFile" ]]
                             then
+                                log_Warn "concatenated file not found for subject $Subject, skipping: '$concatFile'"
+                            else
+                                # splitting is only correct if the runs are exactly what was concatenated, so at least check the total length
+                                concatTP=$(wb_command -file-information "$concatFile" -only-number-of-maps)
+                                sumTP=0
+                                for fMRIName in "${fMRINamesArray[@]}"
+                                do
+                                    origFile="${StudyFolder}/${Subject}/MNINonLinear/Results/${fMRIName}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}.dtseries.nii"
+                                    if [[ -f "$origFile" ]]
+                                    then
+                                        nTP=$(wb_command -file-information "$origFile" -only-number-of-maps)
+                                        sumTP=$((sumTP + nTP))
+                                    fi
+                                done
+                                if ((sumTP != concatTP))
+                                then
+                                    log_Err_Abort "subject $Subject: the existing runs in --fmri-names have $sumTP total timepoints, but '$concatFile' has $concatTP.  --fmri-names must list all of the concatenated runs, in the same order (see global/scripts/ExtractFromMRFIXConcat.sh for making a concatenated file from a subset of runs)"
+                                fi
+
                                 log_Msg "Applying Wishart filter to concat file for subject $Subject"
                                 "$HCPPIPEDIR"/PFM/scripts/ApplyWFProfumo.sh \
                                     --input="$concatFile" \
@@ -220,7 +367,7 @@ do
                                         startIdx=$((cumTP + 1))
                                         endIdx=$((cumTP + nTP))
                                         outFile="${WFDir}/${Subject}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}_WF.dtseries.nii"
-                                        wb_command -cifti-merge "$outFile" -direction ROW -cifti "$concatOutFile" -index "$startIdx" -up-to "$endIdx" # naive splitting
+                                        wb_command -cifti-merge "$outFile" -cifti "$concatOutFile" -index "$startIdx" -up-to "$endIdx" # naive splitting
                                         
                                         ## The concatenated timeseries are intensity normalized and differences in unstructured noise variance between runs and the means have been removed.
                                         #  For model-free analyses (i.e., not task-GLM) that prefer single runs, it is best to simply deconcatenate the runs.  
@@ -228,16 +375,16 @@ do
                                         #  which may cause extreme values in areas of little or no signal and require more complex handling.
                                         if [[ "$VarNormBool" == 1 ]];then
                                             log_Msg "Normalizing variance"
-                                            wb_command -cifti-math "(TCS / clean_VN)" ${outFile} \
-                                                -var TCS ${outFile} \
-                                                -var clean_VN ${clean_VN} -select 1 1 -repeat
+                                            wb_command -cifti-math "(TCS / clean_VN)" "${outFile}" \
+                                                -var TCS "${outFile}" \
+                                                -var clean_VN "${clean_VN}" -select 1 1 -repeat
                                         fi
 
                                         if [[ "$VAweightBool" == 1 ]];then
                                             log_Msg "Weighting data by average vertex areas"
-                                            wb_command -cifti-math "(TCS * VA)" ${outFile} \
-                                                -var TCS ${outFile} \
-                                                -var VA ${tmp_VAgray_file} -select 1 1 -repeat
+                                            wb_command -cifti-math "(TCS * VA)" "${outFile}" \
+                                                -var TCS "${outFile}" \
+                                                -var VA "${tmp_VAgray_file}" -select 1 1 -repeat
                                         fi
 
                                         cumTP=$endIdx
@@ -245,7 +392,7 @@ do
                                 done
                             fi
                         else # single run data
-                            echo ToDO
+                            log_Err_Abort "Wishart filtering of single-run data is not implemented yet, use --num-wishart=0 or provide --concat-name"
                             # No concat file not supplied so create a temporary one for Wishart filtering
                             # demeanVNarray=()
                             # vnScalarArray=()
@@ -298,27 +445,45 @@ do
                             # done
                         fi
                     done
+                    echo "$wfSettings" > "$wfDoneFile"
                 fi
                 
                 # Build JSON pointing at WF files
                 ProfumoConfigToUse="${WFDir}/wishart_dataLocations.json"
                 echo '{' > "$ProfumoConfigToUse"
+                haveSubject=0
                 for Subject in "${Subjlist[@]}"
                 do
-                    echo -e "\t\"$Subject\": {" >> "$ProfumoConfigToUse"
+                    runLines=""
                     for fMRIName in "${fMRINamesArray[@]}"
                     do
                         WFFile="${WFDir}/${Subject}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}_WF.dtseries.nii"
                         if [[ -f "$WFFile" ]]
                         then
-                            echo -e "\t\t\"$fMRIName\": \"$WFFile\"," >> "$ProfumoConfigToUse"
+                            if [[ "$runLines" != "" ]]
+                            then
+                                runLines+=$',\n'
+                            fi
+                            runLines+=$'\t\t'"\"$fMRIName\": \"$WFFile\""
                         fi
                     done
-                    perl -pi -e 'if (eof) { s/,$// }' "$ProfumoConfigToUse"
-                    echo -e "\t}," >> "$ProfumoConfigToUse"
+                    if [[ "$runLines" == "" ]]
+                    then
+                        log_Warn "no Wishart filtered runs for subject $Subject, leaving them out of PROFUMO"
+                        continue
+                    fi
+                    if ((haveSubject))
+                    then
+                        echo "," >> "$ProfumoConfigToUse"
+                    fi
+                    echo -n $'\t'"\"$Subject\": {"$'\n'"$runLines"$'\n\t}' >> "$ProfumoConfigToUse"
+                    haveSubject=1
                 done
-                perl -pi -e 'if (eof) { s/,$// }' "$ProfumoConfigToUse"
-                echo "}" >> "$ProfumoConfigToUse"
+                echo $'\n}' >> "$ProfumoConfigToUse"
+                if ((! haveSubject))
+                then
+                    log_Err_Abort "no Wishart filtered data was found or created for any subject"
+                fi
                 log_Msg "WF complete"
             fi
 
@@ -326,47 +491,75 @@ do
             # Set up PROFUMO paths
             PFM_PATH="${PFMFolder}/Analysis.pfm"
             RESULTS_PATH="${PFMFolder}/Results.ppp"
-            REAL_REF_IMAGE=$(readlink -f "${RefImage}")
             
             # Calculate low rank data parameter
             LowRankData=$((PFMdim * 5))
             
-            # if PFM output directory exists, clear it (except dataLocations.json) because PROFUMO otherwise creates "+" files instead of overwriting
-            if [[ -d "${PFMFolder}" ]]
+            # remove previous outputs, because PROFUMO otherwise creates "+" files instead of overwriting
+            # only remove things this pipeline generates, the user may keep the config, initial maps, etc in the same folder
+            for inputFile in "$ProfumoConfig" "$InitialMaps" "$RefImage"
+            do
+                if [[ "$inputFile" != "" && "$(readlink -f "$inputFile")" == "$(readlink -f "$PFMFolder")"/@(Analysis.pfm|Results.ppp)*/* ]]
+                then
+                    log_Err_Abort "input file is inside a previous output folder that would be removed, please copy it elsewhere: '$inputFile'"
+                fi
+            done
+            log_Msg "Removing any previous PFM outputs in ${PFMFolder}"
+            # ignore errors due to nfs silly renamed files, or similar
+            rm -rf "${PFMFolder}"/Analysis.pfm* "${PFMFolder}"/Results.ppp* 2>/dev/null || true
+            rm -f "${PFMFolder}"/PFM_{TCSMASK,TCS,AVGTCS,ABSAVGTCS,Spectra}_"${PFMdim}".sdseries.nii \
+                "${PFMFolder}"/PFM_{Maps,VolMaps}_"${PFMdim}".dscalar.nii \
+                "${PFMFolder}"/PFM_stats_"${PFMdim}".wb_annsub.csv
+
+            LoadSequentiallyBool=$(opts_StringToBool "$LoadSequentially")
+
+            # PROFUMO needs 16-byte aligned cifti-2, but older versions of cifti-matlab wrote files with 8-byte alignment.
+            # Never modify the original data, instead make converted copies of only the files that need it, and a config that uses them
+            ConvertedDir="${PFMFolder}/ConvertedInputs"
+            rm -rf "$ConvertedDir"
+            if ((NumWishart == 0))
             then
-                log_Warn "PFM output folder ${PFMFolder} already exists, clearing contents"
-                find "${PFMFolder}" -mindepth 1 -not -name "dataLocations.json" -not -name ".*" -not -path "*/WishartFilter_WF*" -delete 2>/dev/null || true
-                # ignore errors due to nfs silly renamed files, or similar
+                tempfiles_create "pfm_convert_XXXXXX.txt" convertMap
+                numConverted=0
+                while IFS= read -r filePath
+                do
+                    if [[ ! -f "$filePath" ]]
+                    then
+                        log_Err_Abort "file listed in PROFUMO config does not exist: '$filePath'"
+                    fi
+                    if ! isAlignedCifti2 "$filePath"
+                    then
+                        mkdir -p "$ConvertedDir"
+                        numConverted=$((numConverted + 1))
+                        convertedFile="${ConvertedDir}/${numConverted}_$(basename "$filePath")"
+                        wb_command -file-convert -cifti-version-convert "$filePath" 2 "$convertedFile"
+                        printf '%s\t%s\n' "$filePath" "$convertedFile" >> "$convertMap"
+                    fi
+                done < <(listConfigNiftis "$ProfumoConfig")
+                if ((numConverted > 0))
+                then
+                    log_Msg "made converted copies of $numConverted input files in $ConvertedDir"
+                    ProfumoConfigToUse="${ConvertedDir}/converted_dataLocations.json"
+                    perl -0777 -pe 'BEGIN { local $/ = "\n"; open(my $f, "<", shift @ARGV) or die; while (<$f>) { chomp; my ($from, $to) = split /\t/; $map{$from} = $to; } }
+                        s{"((?:[^"\\]|\\.)*\.nii)"}{ my $orig = $1; my $p = $orig; $p =~ s/\\(.)/$1/g; "\"" . ($map{$p} // $orig) . "\"" }ge' \
+                        "$convertMap" "$ProfumoConfig" > "$ProfumoConfigToUse"
+                fi
             fi
 
-            # Build optional initialMaps argument
-            InitialMapsArg=""
-            if [[ -n "${InitialMaps}" && -f "${InitialMaps}" ]]
+            # make sure the container can see all of the inputs and outputs
+            if [[ "$InitialMaps" != "" ]]
             then
-                InitialMapsArg="--initialMaps ${InitialMaps}"
+                addBind "$(dirname "$InitialMaps")"
             fi
-            
-            # Build optional loadSequentially argument
-            LoadSequentiallyArg=""
-            LoadSequentiallyBool=$(opts_StringToBool "$LoadSequentially")
-            if ((LoadSequentiallyBool))
-            then
-                LoadSequentiallyArg="--loadSequentially"
-            fi
-            
-            # files were written with an older version of cifti-matlab with 8-byte instead of 16-byte alignment. 
-            if [[ "${NumWishart}" -eq 0 ]]
-            then
-                cat "${ProfumoConfig}" | \
-                    while IFS= read -r line; do
-                        if [[ "$line" != *'.nii"'* ]]; then continue;fi # Only process lines that contain .nii"
-                        filePath=$(echo "$line" | sed -E 's/^[[:space:]]*"[^"]*"[[:space:]]*:[[:space:]]*"([^"]*)".*/\1/')
-                        wb_command -file-convert -cifti-version-convert "$filePath" 2 "$filePath"
-                    done           
-            fi
+            addBind "$PFMFolder"
+            addBind "$(dirname "$ProfumoConfigToUse")"
+            while IFS= read -r dataDir
+            do
+                addBind "$dataDir"
+            done < <(listConfigNiftis "$ProfumoConfigToUse" | sed 's|/[^/]*$||' | sort -u)
 
             # log_Msg "Running PROFUMO decomposition with dimension ${PFMdim}"
-            cmd=(apptainer exec --bind $(dirname "${StudyFolder}") \
+            cmd=(apptainer exec "${bindArgs[@]}" \
                 --env PROFUMODIR=/opt/profumo \
                 --env PYTHONNOUSERSITE=1 \
                 "${ProfumoSingularity}" \
@@ -374,10 +567,20 @@ do
                 "${PFMdim}" "${PFM_PATH}" \
                 --useHRF "${TR}" --covModel "${CovModel}" --dofCorrection "${DOFCorrection}" \
                 --nThreads "${ProfumoThreads}" --lowRankData "${LowRankData}" --randomSeed "${RandomSeed}" \
-                --multiStartIterations "${MultiStartIterations}" ${LoadSequentiallyArg} ${InitialMapsArg})
+                --multiStartIterations "${MultiStartIterations}")
+            if ((LoadSequentiallyBool))
+            then
+                cmd+=(--loadSequentially)
+            fi
+            if [[ "$InitialMaps" != "" ]]
+            then
+                cmd+=(--initialMaps "$InitialMaps")
+            fi
             log_Msg "running command: ${cmd[*]}"
             "${cmd[@]}"
             
+            rm -rf "$ConvertedDir" 2>/dev/null || true # ignore errors due to nfs silly renamed files, or similar
+
             #Cleanup WF files
             if [[ "$NumWishart" -gt 0 ]]
             then
@@ -397,6 +600,9 @@ do
             RESULTS_PATH="${PFMFolder}/Results.ppp"
             REAL_REF_IMAGE=$(readlink -f "${RefImage}")
 
+            addBind "$PFMFolder"
+            addBind "$(dirname "$REAL_REF_IMAGE")"
+
             # Remove any existing Results.ppp directory 
             # so postprocess_results.py writes fresh output to Results.ppp
             if [[ -d "${PFMFolder}/Results.ppp" ]]
@@ -405,7 +611,7 @@ do
                 rm -rf "${PFMFolder}"/Results.ppp 2>/dev/null || true # ignore errors due to nfs silly renamed files, or similar
             fi
 
-            cmd=(apptainer exec --bind $(dirname "${StudyFolder}") \
+            cmd=(apptainer exec "${bindArgs[@]}" \
                 --env PROFUMODIR=/opt/profumo \
                 --env PYTHONNOUSERSITE=1 \
                 "${ProfumoSingularity}" \
@@ -430,8 +636,8 @@ do
                 --low-res-mesh="$LowResMesh" \
                 --profumo-tr="$TR" \
                 --pfm-folder="$PFMFolder" \
-                --variance-normalize="$VarNorm" \
-                --weight-vertex-areas="$VAweight" \
+                --variance-normalize="$VarNormBool" \
+                --weight-vertex-areas="$VAweightBool" \
                 --matlab-run-mode="$MatlabMode"
 
             ;;
@@ -443,7 +649,11 @@ do
             do
                 if [[ "$ConcatName" != "" ]]
                 then
-                    fMRINamesForSub="${ConcatName}"
+                    fMRINamesForSub=""
+                    if [[ -f "${StudyFolder}/${Subject}/MNINonLinear/Results/${ConcatName}/${ConcatName}_Atlas${RegString}_${fMRIProcSTRING}.dtseries.nii" ]]
+                    then
+                        fMRINamesForSub="${ConcatName}"
+                    fi
                 else 
                     # Build list of existing fMRI files for this subject (same logic as your example)
                     fMRINamesForSub=""
@@ -486,6 +696,7 @@ do
                     --fix-legacy-bias="$FixLegacyBias"
                     --scale-factor="$ScaleFactor"
                     --group-maps="$GroupMaps"
+                    --matlab-run-mode="$MatlabMode"
                 )
                 
                 # Queue parallel job
