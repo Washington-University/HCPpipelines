@@ -137,9 +137,9 @@ fi
 # set the start step beginning from RunPROFUMO which is by default the first step
 StartStep="RunPROFUMO"
 StopStep="GroupPFMs"
-# number of Wishart distributions for prefiltering, 0 to skip.  Currently requires multi-run (concatenated) data, so ConcatName below must also be set to use this
+# number of Wishart distributions for prefiltering, 0 to skip
 # variance normalization and vertex area weighting of the PROFUMO input are also only applied when this is greater than 0
-NumWishart="0"
+NumWishart="6"
 KeepWishartFiles="NO"
 
 # set how many subjects to do in parallel (local, not cluster-distributed) during RSN regression, defaults to all detected physical cores, '-1'

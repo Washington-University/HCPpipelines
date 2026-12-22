@@ -390,7 +390,7 @@ vaweight=$VAweightBool"
                                         fi
 
                                         cumTP=$endIdx
-                                    fi  # if [[ "$VAweightBool" == 1 ]];then
+                                    fi  # if [[ -f "$origFile" ]]
                                 done  # for fMRIName in "${fMRINamesArray[@]}"
                             fi  # if [[ -f "$concatFile" ]]
                         else # single run data
@@ -470,20 +470,20 @@ vaweight=$VAweightBool"
                                         startIdx=$((cumTP + 1))
                                         endIdx=$((cumTP + nTP))
                                         outFile="${WFDir}/${Subject}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}_WF.dtseries.nii"
-                                        wb_command -cifti-merge "$outFile" -direction ROW -cifti "$concatOutFile" -index "$startIdx" -up-to "$endIdx" # naive splitting
+                                        wb_command -cifti-merge "$outFile" -cifti "$concatOutFile" -index "$startIdx" -up-to "$endIdx" # naive splitting
 
                                         if [[ "$VarNormBool" == 1 ]];then
                                             log_Msg "Normalizing variance by the average of the runs' VN files"
-                                            wb_command -cifti-math "(TCS / VN)" ${outFile} \
-                                                -var TCS ${outFile} \
-                                                -var VN ${concatVNFile} -select 1 1 -repeat
+                                            wb_command -cifti-math "(TCS / VN)" "${outFile}" \
+                                                -var TCS "${outFile}" \
+                                                -var VN "${concatVNFile}" -select 1 1 -repeat
                                         fi
 
                                         if [[ "$VAweightBool" == 1 ]];then
                                             log_Msg "Weighting data by average vertex areas"
-                                            wb_command -cifti-math "(TCS * VA)" ${outFile} \
-                                                -var TCS ${outFile} \
-                                                -var VA ${tmp_VAgray_file} -select 1 1 -repeat
+                                            wb_command -cifti-math "(TCS * VA)" "${outFile}" \
+                                                -var TCS "${outFile}" \
+                                                -var VA "${tmp_VAgray_file}" -select 1 1 -repeat
                                         fi
 
                                         cumTP=$endIdx
