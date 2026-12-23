@@ -166,8 +166,8 @@ main() {
 	# set the training data used in multi-run fix mode
 	# If empty, this will default to
 	# "${FSL_FIXDIR}"/training_files/HCP_Style_Single_Multirun_Dedrift.RData.
-	# Make sure to specify the full path; otherwise the path will be assumed 
-	# to be relative to the current working directory. 
+	# If the specified filename doesn't exist when resolved normally, 
+	# it will attempt to find the file under "${FSL_FIXDIR}"/training_files/
 
 	MRTrainingData=""
 
