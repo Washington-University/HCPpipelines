@@ -99,6 +99,7 @@ FixLegacyBiasBool=$(opts_StringToBool "$FixLegacyBias")
 KeepWishartBool=$(opts_StringToBool "$KeepWishartFiles")
 VarNormBool=$(opts_StringToBool "$VarNorm")
 VAweightBool=$(opts_StringToBool "$VAweight")
+LoadSequentiallyBool=$(opts_StringToBool "$LoadSequentially")
 
 if ! [[ "$parLimit" == "-1" || "$parLimit" =~ [1-9][0-9]* ]]
 then
@@ -214,8 +215,8 @@ then
     done
 fi
 
-#print the (unescaped) path of every .nii file in a PROFUMO json config, one per line
-function listConfigNiftis()
+#print the (unescaped) path of every cifti file in a PROFUMO json config, one per line
+function listConfigCiftis()
 {
     perl -0777 -ne 'while (m{"((?:[^"\\]|\\.)*\.nii)"}g) { my $p = $1; $p =~ s{\\(.)}{$1}g; print "$p\n"; }' "$1"
 }
@@ -259,15 +260,15 @@ do
     case "$stepName" in
         (RunPROFUMO)
             log_Msg "Running PROFUMO analysis step"
-            
+
             # Validate required PROFUMO parameters
             if [[ "$ProfumoConfig" == "" ]]
             then
                 log_Err_Abort "PROFUMO config file must be specified with --profumo-config"
             fi
-            
+
             mkdir -p "$PFMFolder"
-            
+
             ProfumoConfigToUse="${ProfumoConfig}"
             if [[ "$NumWishart" -gt 0 ]]
             then
@@ -309,7 +310,7 @@ vaweight=$VAweightBool"
                         break
                     fi
                 done
-                
+
                 if $wfComplete && [[ $KeepWishartBool == 1 ]]; then
                     log_Msg "WF files already exist in ${WFDir}"
                 else
@@ -319,7 +320,7 @@ vaweight=$VAweightBool"
                     for Subject in "${Subjlist[@]}"
                     do
                         mkdir -p "${WFDir}/${Subject}"
-                        
+
                         if [[ "$ConcatName" != "" ]] # multi_run data
                         then
                             # Use already concatenated file
@@ -364,7 +365,7 @@ vaweight=$VAweightBool"
                                     wb_command -cifti-separate "${clean_VN}" COLUMN -volume-all "$tmp_jnk_file" -roi "$tmp_roi_file" -crop
                                     wb_command -cifti-create-dense-from-template "${clean_VN}" "$tmp_VAgray_file" -cifti "$VAnorm" -volume-all "$tmp_roi_file" -from-cropped
                                 fi
-                                                                                  
+
                                 # Split back into individual runs and restore means
                                 cumTP=0
                                 for fMRIName in "${fMRINamesArray[@]}"
@@ -377,7 +378,7 @@ vaweight=$VAweightBool"
                                         endIdx=$((cumTP + nTP))
                                         outFile="${WFDir}/${Subject}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}_WF.dtseries.nii"
                                         wb_command -cifti-merge "$outFile" -cifti "$concatOutFile" -index "$startIdx" -up-to "$endIdx" # naive splitting
-                                        
+
                                         ## The concatenated timeseries are intensity normalized and differences in unstructured noise variance between runs and the means have been removed.
                                         #  For model-free analyses (i.e., not task-GLM) that prefer single runs, it is best to simply deconcatenate the runs.  
                                         #  If variance normalization is desired, use the same _clean_vn file from the concatenated folder for each run, rather than the original _vn files, 
@@ -546,10 +547,10 @@ vaweight=$VAweightBool"
             # Set up PROFUMO paths
             PFM_PATH="${PFMFolder}/Analysis.pfm"
             RESULTS_PATH="${PFMFolder}/Results.ppp"
-            
+
             # Calculate low rank data parameter
             LowRankData=$((PFMdim * 5))
-            
+
             # remove previous outputs, because PROFUMO otherwise creates "+" files instead of overwriting
             # only remove things this pipeline generates, the user may keep the config, initial maps, etc in the same folder
             for inputFile in "$ProfumoConfig" "$InitialMaps" "$RefImage"
@@ -560,13 +561,10 @@ vaweight=$VAweightBool"
                 fi
             done
             log_Msg "Removing any previous PFM outputs in ${PFMFolder}"
-            # ignore errors due to nfs silly renamed files, or similar
-            rm -rf "${PFMFolder}"/Analysis.pfm* "${PFMFolder}"/Results.ppp* 2>/dev/null || true
+            rm -rf "${PFMFolder}"/Analysis.pfm* "${PFMFolder}"/Results.ppp*
             rm -f "${PFMFolder}"/PFM_{TCSMASK,TCS,AVGTCS,ABSAVGTCS,Spectra}_"${PFMdim}".sdseries.nii \
                 "${PFMFolder}"/PFM_{Maps,VolMaps}_"${PFMdim}".dscalar.nii \
                 "${PFMFolder}"/PFM_stats_"${PFMdim}".wb_annsub.csv
-
-            LoadSequentiallyBool=$(opts_StringToBool "$LoadSequentially")
 
             # PROFUMO needs 16-byte aligned cifti-2, but older versions of cifti-matlab wrote files with 8-byte alignment.
             # Never modify the original data, instead make converted copies of only the files that need it, and a config that uses them
@@ -590,7 +588,7 @@ vaweight=$VAweightBool"
                         wb_command -file-convert -cifti-version-convert "$filePath" 2 "$convertedFile"
                         printf '%s\t%s\n' "$filePath" "$convertedFile" >> "$convertMap"
                     fi
-                done < <(listConfigNiftis "$ProfumoConfig")
+                done < <(listConfigCiftis "$ProfumoConfig")
                 if ((numConverted > 0))
                 then
                     log_Msg "made converted copies of $numConverted input files in $ConvertedDir"
@@ -614,7 +612,7 @@ vaweight=$VAweightBool"
             while IFS= read -r dataDir
             do
                 addBind "$dataDir"
-            done < <(listConfigNiftis "$ProfumoConfigToUse" | sed 's|/[^/]*$||' | sort -u)
+            done < <(listConfigCiftis "$ProfumoConfigToUse" | sed 's|/[^/]*$||' | sort -u)
 
             # log_Msg "Running PROFUMO decomposition with dimension ${PFMdim}"
             cmd=(apptainer exec "${bindArgs[@]}" \
@@ -636,8 +634,8 @@ vaweight=$VAweightBool"
             fi
             log_Msg "running command: ${cmd[*]}"
             "${cmd[@]}"
-            
-            rm -rf "$ConvertedDir" 2>/dev/null || true # ignore errors due to nfs silly renamed files, or similar
+
+            rm -rf "$ConvertedDir"
 
             #Cleanup WF files
             if [[ "$NumWishart" -gt 0 ]]
@@ -647,11 +645,11 @@ vaweight=$VAweightBool"
                     log_Msg "Keeping Wishart filtered files in ${WFDir}"
                 else
                     log_Msg "Cleaning up Wishart filtered files"
-                    rm -rf "${WFDir}"  2>/dev/null || true # ignore errors due to nfs silly renamed files, or similar
+                    rm -rf "${WFDir}"
                 fi
             fi          
             ;;
-            
+
         (PostPROFUMO)
             log_Msg "Running PROFUMO postprocessing"
             PFM_PATH="${PFMFolder}/Analysis.pfm"
@@ -666,7 +664,7 @@ vaweight=$VAweightBool"
             if [[ -d "${PFMFolder}/Results.ppp" ]]
             then
                 log_Warn "Results.ppp folder ${PFMFolder}/Results.ppp already exists, clearing before postprocessing"
-                rm -rf "${PFMFolder}"/Results.ppp 2>/dev/null || true # ignore errors due to nfs silly renamed files, or similar
+                rm -rf "${PFMFolder}"/Results.ppp
             fi
 
             cmd=(apptainer exec "${bindArgs[@]}" \
@@ -701,13 +699,14 @@ vaweight=$VAweightBool"
             ;;
         (RSNRegression)
             log_Msg "Running RSNRegression step"
-            
+
             # Set up template paths            
             for Subject in "${Subjlist[@]}"
             do
                 if [[ "$ConcatName" != "" ]]
                 then
                     fMRINamesForSub=""
+                    #if not found, let the conditional that checks for empty string print a message about skipping the subject
                     if [[ -f "${StudyFolder}/${Subject}/${AtlasSpaceFolder}/Results/${ConcatName}/${ConcatName}_Atlas${RegString}_${fMRIProcSTRING}.dtseries.nii" ]]
                     then
                         fMRINamesForSub="${ConcatName}"
@@ -734,10 +733,10 @@ vaweight=$VAweightBool"
                     log_Warn "No valid fMRI runs found for subject $Subject, skipping"
                     continue
                 fi
-                
+
                 # Set maps for dual regression
                 GroupMaps="${PFMFolder}/Results.ppp/Maps/Group.dscalar.nii"
-                
+
                 # Build RSN regression command 
                 rsn_cmd=("$HCPPIPEDIR"/global/scripts/RSNregression.sh
                     --study-folder="$StudyFolder"
@@ -756,11 +755,11 @@ vaweight=$VAweightBool"
                     --group-maps="$GroupMaps"
                     --matlab-run-mode="$MatlabMode"
                 )
-                
+
                 # Queue parallel job
                 par_addjob "${rsn_cmd[@]}"
             done
-            
+
             # Run the jobs
             par_runjobs "$parLimit"
             ;;

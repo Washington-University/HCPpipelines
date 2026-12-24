@@ -122,10 +122,10 @@ else
   queuing_command=("$FSLDIR/bin/fsl_sub" -q "$QUEUE")
 fi
 
-# Download the PROFUMO Singularity image from the following link and place it in the PFM folder, 
-# or change the path below to point to your own copy of the image
+# Download the PROFUMO Singularity image from the following link, and change the path below to where you saved it
+# (we recommend not putting it inside the pipelines folder)
 # https://balsa.wustl.edu/myelin/download?dirName=public&filepath=profumo_v2.sif
-ProfumoSingularity="$HCPPIPEDIR/PFM/profumo_v2.sif" 
+ProfumoSingularity="/path/to/profumo_v2.sif"
 
 RegString=""
 if [[ "$RegName" != "" ]]
@@ -138,7 +138,6 @@ fi
 StartStep="RunPROFUMO"
 StopStep="GroupPFMs"
 # number of Wishart distributions for prefiltering, 0 to skip
-# variance normalization and vertex area weighting of the PROFUMO input are also only applied when this is greater than 0
 NumWishart="6"
 KeepWishartFiles="NO"
 
