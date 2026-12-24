@@ -75,6 +75,9 @@ for s = 1:numel(Subjlist)
         if VAweightBool
           %  create temporary VA_norm cifti with volume grayordinates filled with ones areas for weighting 
           ciftiTemplate = vnFiles{1}; % any _vn file works as the grayordinate template
+          if ~exist(ciftiTemplate, 'file') % _vn files aren't required if only weighting by vertex area
+              ciftiTemplate = [StudyFolder '/' Subjlist{s} '/' AtlasSpaceFolder '/Results/' subfMRINames{1} '/' subfMRINames{1} fMRIProcSTRING '.dtseries.nii'];
+          end
           VAnorm = [StudyFolder '/' Subjlist{s} '/' T1wFolder '/fsaverage_LR' LowResMesh 'k/' Subjlist{s} '.midthickness' RegString '_va_norm.' LowResMesh 'k_fs_LR.dscalar.nii'];
           tmp_VAgray_file = [tempname '.dscalar.nii'];
           tmp_jnk_file = [tempname '.nii.gz'];

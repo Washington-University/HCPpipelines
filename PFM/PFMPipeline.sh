@@ -54,10 +54,10 @@ opts_AddOptional '--profumo-initial-maps' 'InitialMaps' 'path' "file to initiali
 opts_AddOptional '--profumo-load-sequentially' 'LoadSequentially' 'YES or NO' "load data sequentially in PROFUMO (useful for memory management)" 'YES'
 opts_AddOptional '--num-wishart' 'NumWishart' 'integer' "number of Wishart filter iterations for prefiltering (0 to skip)" '0'
 
-# Post-Wishart filter specific parameters (only used if --num-wishart > 0)
-opts_AddOptional '--keep-wishart-files' 'KeepWishartFiles' 'YES or NO' "keep Wishart-filtered files after PROFUMO instead of deleting (default NO)" 'NO'
-opts_AddOptional '--variance-normalization' 'VarNorm' 'YES or NO' "Variance normalize data before PROFUMO, only applied if --num-wishart > 0 (default YES)" 'YES'
-opts_AddOptional '--weight-vertex-areas' 'VAweight' 'YES or NO' "Weight data by vertex areas before PROFUMO, only applied if --num-wishart > 0 (default YES)" 'YES'
+# PROFUMO input preparation parameters (scaling is applied after Wishart filtering, if any, and undone in the subject maps by PostPROFUMO)
+opts_AddOptional '--keep-wishart-files' 'KeepWishartFiles' 'YES or NO' "keep Wishart-filtered and/or scaled input files after PROFUMO instead of deleting (default NO)" 'NO'
+opts_AddOptional '--variance-normalization' 'VarNorm' 'YES or NO' "Variance normalize data before PROFUMO, with or without Wishart filtering (default YES)" 'YES'
+opts_AddOptional '--weight-vertex-areas' 'VAweight' 'YES or NO' "Weight data by vertex areas before PROFUMO, with or without Wishart filtering (default YES)" 'YES'
 
 #optional parameters
 opts_AddOptional '--low-res-mesh' 'LowResMesh' 'string' "mesh resolution, like '32' for 32k_fs_LR" '32'
@@ -137,16 +137,11 @@ fi
 T1wFolder="T1w" # location of individuals' ACPC-aligned physical-space images
 AtlasSpaceFolder="MNINonLinear" # location of template-space images
 
-#variance normalization and vertex area weighting are only applied to the PROFUMO input as part of the wishart filtering code,
-#so PostPROFUMO must only undo them when that code was used
-if ((NumWishart == 0))
+#wishart filtering, variance normalization, and vertex area weighting all require making modified copies of the input data
+prepareInputs=0
+if ((NumWishart > 0 || VarNormBool || VAweightBool))
 then
-    if ((VarNormBool || VAweightBool))
-    then
-        log_Warn "--num-wishart is 0, so variance normalization and vertex area weighting will not be applied (or undone)"
-    fi
-    VarNormBool=0
-    VAweightBool=0
+    prepareInputs=1
 fi
 
 function stepWillRun()
@@ -175,10 +170,10 @@ then
 fi
 if stepWillRun RunPROFUMO
 then
-    #wishart filtering of single-run data uses the output name for its concatenated files, next to the per-run files
-    if ((NumWishart > 0)) && [[ "$ConcatName" == "" && "@$fMRINames@" == *"@$OutputfMRIName@"* ]]
+    #preparing single-run data uses the output name for its across-run files, next to the per-run files
+    if ((prepareInputs)) && [[ "$ConcatName" == "" && "@$fMRINames@" == *"@$OutputfMRIName@"* ]]
     then
-        log_Err_Abort "when filtering single-run data, --output-fmri-name must not be the same as any run in --fmri-names: '$OutputfMRIName'"
+        log_Err_Abort "when filtering or scaling single-run data, --output-fmri-name must not be the same as any run in --fmri-names: '$OutputfMRIName'"
     fi
     if ((NumWishart == 0)) && [[ ! -f "$ProfumoConfig" ]]
     then
@@ -219,6 +214,47 @@ fi
 function listConfigCiftis()
 {
     perl -0777 -ne 'while (m{"((?:[^"\\]|\\.)*\.nii)"}g) { my $p = $1; $p =~ s{\\(.)}{$1}g; print "$p\n"; }' "$1"
+}
+
+#without wishart filtering, the config has always selected the data, but scaling finds the files from the other arguments, so make sure they agree
+if stepWillRun RunPROFUMO && ((NumWishart == 0 && prepareInputs))
+then
+    tempfiles_create "pfm_configfiles_XXXXXX.txt" configFiles
+    tempfiles_create "pfm_expectedfiles_XXXXXX.txt" expectedFiles
+    while IFS= read -r filePath
+    do
+        readlink -m "$filePath"
+    done < <(listConfigCiftis "$ProfumoConfig") | sort -u > "$configFiles"
+    for Subject in "${Subjlist[@]}"
+    do
+        for fMRIName in "${fMRINamesArray[@]}"
+        do
+            origFile="${StudyFolder}/${Subject}/${AtlasSpaceFolder}/Results/${fMRIName}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}.dtseries.nii"
+            if [[ -f "$origFile" ]]
+            then
+                readlink -m "$origFile"
+            fi
+        done
+    done | sort -u > "$expectedFiles"
+    if ! cmp -s "$configFiles" "$expectedFiles"
+    then
+        log_Msg "differences between files in --profumo-config (<) and existing files for --subject-list and --fmri-names (>):"
+        diff "$configFiles" "$expectedFiles" || true
+        log_Err_Abort "variance normalization and vertex area weighting require --profumo-config to contain the same files as --subject-list and --fmri-names, change them to match, or use --variance-normalization=NO and --weight-vertex-areas=NO to use the config's files as they are"
+    fi
+fi
+
+#make a cifti with normalized vertex areas on the surface and ones in the voxels, sets tmp_VAgray_file
+#use a single-map file as the template, so the junk volume file is small
+function makeVAgray()
+{
+    local subject="$1" template="$2" tmp_jnk_file tmp_roi_file
+    local VAnorm="${StudyFolder}/${subject}/${T1wFolder}/fsaverage_LR${LowResMesh}k/${subject}.midthickness${RegString}_va_norm.${LowResMesh}k_fs_LR.dscalar.nii"
+    tempfiles_create "tmp_VAgray_XXXXXX.dscalar.nii" tmp_VAgray_file
+    tempfiles_create "tmp_jnk_XXXXXX.nii.gz" tmp_jnk_file
+    tempfiles_create "tmp_roi_XXXXXX.nii.gz" tmp_roi_file
+    wb_command -cifti-separate "$template" COLUMN -volume-all "$tmp_jnk_file" -roi "$tmp_roi_file" -crop
+    wb_command -cifti-create-dense-from-template "$template" "$tmp_VAgray_file" -cifti "$VAnorm" -volume-all "$tmp_roi_file" -from-cropped
 }
 
 #true if the file is little-endian nifti-2 with its data 16-byte aligned
@@ -270,9 +306,16 @@ do
             mkdir -p "$PFMFolder"
 
             ProfumoConfigToUse="${ProfumoConfig}"
-            if [[ "$NumWishart" -gt 0 ]]
+            if ((prepareInputs))
             then
-                WFDir="${PFMFolder}/WishartFilter_WF${NumWishart}"
+                if ((NumWishart > 0))
+                then
+                    WFDir="${PFMFolder}/WishartFilter_WF${NumWishart}"
+                    prepSuffix="WF"
+                else
+                    WFDir="${PFMFolder}/ScaledInputs"
+                    prepSuffix="scaled"
+                fi
                 # Kept WF files are only reused if they were completed with the same settings and the inputs haven't changed since.
                 # wfDoneFile is written last, so an interrupted run is never mistaken for a complete one
                 wfDoneFile="${WFDir}/wishart_settings.txt"
@@ -296,7 +339,7 @@ vaweight=$VAweightBool"
                     for fMRIName in "${fMRINamesArray[@]}"
                     do
                         inputFile="${StudyFolder}/${Subject}/${AtlasSpaceFolder}/Results/${fMRIName}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}.dtseries.nii"
-                        wfFile="${WFDir}/${Subject}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}_WF.dtseries.nii"
+                        wfFile="${WFDir}/${Subject}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}_${prepSuffix}.dtseries.nii"
                         if [[ -f "$inputFile" ]] && [[ ! -f "$wfFile" || "$inputFile" -nt "$wfDoneFile" || "${inputFile%.dtseries.nii}_vn.dscalar.nii" -nt "$wfDoneFile" ]]
                         then
                             wfComplete=false
@@ -312,9 +355,9 @@ vaweight=$VAweightBool"
                 done
 
                 if $wfComplete && [[ $KeepWishartBool == 1 ]]; then
-                    log_Msg "WF files already exist in ${WFDir}"
+                    log_Msg "prepared input files already exist in ${WFDir}"
                 else
-                    log_Msg "Running Wishart filtering with ${NumWishart} iterations"
+                    log_Msg "Preparing PROFUMO inputs: Wishart distributions ${NumWishart}, variance normalization ${VarNormBool}, vertex area weighting ${VAweightBool}"
                     # don't let files from different settings or an interrupted run get mixed in
                     rm -rf "${WFDir}"
                     for Subject in "${Subjlist[@]}"
@@ -326,7 +369,7 @@ vaweight=$VAweightBool"
                             # Use already concatenated file
                             concatFile="${StudyFolder}/${Subject}/${AtlasSpaceFolder}/Results/${ConcatName}/${ConcatName}_Atlas${RegString}_${fMRIProcSTRING}.dtseries.nii"
                             clean_VN="${StudyFolder}/${Subject}/${AtlasSpaceFolder}/Results/${ConcatName}/${ConcatName}_Atlas${RegString}_${fMRIProcSTRING}_vn.dscalar.nii"
-                            concatOutFile="${WFDir}/${Subject}/${ConcatName}_Atlas${RegString}_${fMRIProcSTRING}_WF.dtseries.nii"
+                            concatOutFile="${WFDir}/${Subject}/${ConcatName}_Atlas${RegString}_${fMRIProcSTRING}_${prepSuffix}.dtseries.nii"
                             if [[ ! -f "$concatFile" ]]
                             then
                                 log_Warn "concatenated file not found for subject $Subject, skipping: '$concatFile'"
@@ -348,22 +391,20 @@ vaweight=$VAweightBool"
                                     log_Err_Abort "subject $Subject: the existing runs in --fmri-names have $sumTP total timepoints, but '$concatFile' has $concatTP.  --fmri-names must list all of the concatenated runs, in the same order (see global/scripts/ExtractFromMRFIXConcat.sh for making a concatenated file from a subset of runs)"
                                 fi
 
-                                log_Msg "Applying Wishart filter to concat file for subject $Subject"
-                                "$HCPPIPEDIR"/PFM/scripts/ApplyWFProfumo.sh \
-                                    --input="$concatFile" \
-                                    --output="$concatOutFile" \
-                                    --num-wishart="$NumWishart" \
-                                    --matlab-run-mode="$MatlabMode"
+                                if ((NumWishart > 0))
+                                then
+                                    log_Msg "Applying Wishart filter to concat file for subject $Subject"
+                                    "$HCPPIPEDIR"/PFM/scripts/ApplyWFProfumo.sh \
+                                        --input="$concatFile" \
+                                        --output="$concatOutFile" \
+                                        --num-wishart="$NumWishart" \
+                                        --matlab-run-mode="$MatlabMode"
+                                else
+                                    concatOutFile="$concatFile"
+                                fi
 
                                 if ((VAweightBool)); then
-                                    # create temporary VA_norm cifti with volume grayordinates filled with ones for weighting
-                                    # use the single-map vn file as the template, so the junk volume file is small
-                                    VAnorm=${StudyFolder}/${Subject}/${T1wFolder}/fsaverage_LR${LowResMesh}k/${Subject}.midthickness${RegString}_va_norm.${LowResMesh}k_fs_LR.dscalar.nii
-                                    tempfiles_create "tmp_VAgray_XXXXXX.dscalar.nii" tmp_VAgray_file
-                                    tempfiles_create "tmp_jnk_XXXXXX.nii.gz" tmp_jnk_file
-                                    tempfiles_create "tmp_roi_XXXXXX.nii.gz" tmp_roi_file
-                                    wb_command -cifti-separate "${clean_VN}" COLUMN -volume-all "$tmp_jnk_file" -roi "$tmp_roi_file" -crop
-                                    wb_command -cifti-create-dense-from-template "${clean_VN}" "$tmp_VAgray_file" -cifti "$VAnorm" -volume-all "$tmp_roi_file" -from-cropped
+                                    makeVAgray "$Subject" "$clean_VN"
                                 fi
 
                                 # Split back into individual runs and restore means
@@ -376,7 +417,7 @@ vaweight=$VAweightBool"
                                         nTP=$(wb_command -file-information "$origFile" -only-number-of-maps)
                                         startIdx=$((cumTP + 1))
                                         endIdx=$((cumTP + nTP))
-                                        outFile="${WFDir}/${Subject}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}_WF.dtseries.nii"
+                                        outFile="${WFDir}/${Subject}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}_${prepSuffix}.dtseries.nii"
                                         wb_command -cifti-merge "$outFile" -cifti "$concatOutFile" -index "$startIdx" -up-to "$endIdx" # naive splitting
 
                                         ## The concatenated timeseries are intensity normalized and differences in unstructured noise variance between runs and the means have been removed.
@@ -401,7 +442,62 @@ vaweight=$VAweightBool"
                                     fi  # if [[ -f "$origFile" ]]
                                 done  # for fMRIName in "${fMRINamesArray[@]}"
                             fi  # if [[ -f "$concatFile" ]]
-                        else # single run data
+                        elif ((NumWishart == 0)) # single run data, scaling only
+                        then
+                            # Give the same result as the Wishart code below would without the filtering step, but no need to concatenate:
+                            # normalize each run by its own _vn file, and restore the grand mean divided by the average _vn
+                            existingRuns=()
+                            meanArray=()
+                            vnArray=()
+                            for fMRIName in "${fMRINamesArray[@]}"
+                            do
+                                runBase="${StudyFolder}/${Subject}/${AtlasSpaceFolder}/Results/${fMRIName}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}"
+                                if [[ -f "${runBase}.dtseries.nii" ]]
+                                then
+                                    if ((VarNormBool)) && [[ ! -f "${runBase}_vn.dscalar.nii" ]]
+                                    then
+                                        log_Err_Abort "variance normalization of single-run data requires the per-run variance normalization file '${runBase}_vn.dscalar.nii'"
+                                    fi
+                                    runMeanFile="${WFDir}/${Subject}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}_mean.dscalar.nii"
+                                    wb_command -cifti-reduce "${runBase}.dtseries.nii" MEAN "$runMeanFile"
+                                    existingRuns+=("$fMRIName")
+                                    meanArray+=(-cifti "$runMeanFile")
+                                    vnArray+=(-cifti "${runBase}_vn.dscalar.nii")
+                                fi
+                            done # for fMRIName in "${fMRINamesArray[@]}"
+
+                            if ((${#existingRuns[@]} > 0))
+                            then
+                                if ((VAweightBool)); then
+                                    makeVAgray "$Subject" "$runMeanFile"
+                                fi
+                                concatMeanFile="${WFDir}/${Subject}/${OutputfMRIName}_Atlas${RegString}_${fMRIProcSTRING}_mean.dscalar.nii"
+                                concatVNFile="${WFDir}/${Subject}/${OutputfMRIName}_Atlas${RegString}_${fMRIProcSTRING}_vn.dscalar.nii"
+                                if ((VarNormBool)); then
+                                    wb_command -cifti-average "$concatMeanFile" "${meanArray[@]}"
+                                    wb_command -cifti-average "$concatVNFile" "${vnArray[@]}"
+                                fi
+                                for fMRIName in "${existingRuns[@]}"
+                                do
+                                    runBase="${StudyFolder}/${Subject}/${AtlasSpaceFolder}/Results/${fMRIName}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}"
+                                    mathExpr="TCS"
+                                    mathVars=(-var TCS "${runBase}.dtseries.nii")
+                                    if ((VarNormBool)); then
+                                        mathExpr="(TCS - MEAN) / RUNVN + GRANDMEAN / VN"
+                                        mathVars+=(-var MEAN "${WFDir}/${Subject}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}_mean.dscalar.nii" -select 1 1 -repeat
+                                            -var RUNVN "${runBase}_vn.dscalar.nii" -select 1 1 -repeat
+                                            -var GRANDMEAN "$concatMeanFile" -select 1 1 -repeat
+                                            -var VN "$concatVNFile" -select 1 1 -repeat)
+                                    fi
+                                    if ((VAweightBool)); then
+                                        mathExpr="($mathExpr) * VA"
+                                        mathVars+=(-var VA "$tmp_VAgray_file" -select 1 1 -repeat)
+                                    fi
+                                    log_Msg "Scaling $fMRIName for subject $Subject"
+                                    wb_command -cifti-math "$mathExpr" "${WFDir}/${Subject}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}_${prepSuffix}.dtseries.nii" "${mathVars[@]}"
+                                done # for fMRIName in "${existingRuns[@]}"
+                            fi  # if ((${#existingRuns[@]} > 0))
+                        else # single run data, Wishart filtering
                             # No pre-existing concat file, so build one ourselves, as in hcp_fix_multi_run:
                             # demean and variance normalize each run by its own _vn file, concatenate,
                             # then un-variance normalize by the average of the runs' _vn files and
@@ -438,7 +534,7 @@ vaweight=$VAweightBool"
                                 concatMeanFile="${WFDir}/${Subject}/${OutputfMRIName}_Atlas${RegString}_${fMRIProcSTRING}_mean.dscalar.nii"
                                 concatVNFile="${WFDir}/${Subject}/${OutputfMRIName}_Atlas${RegString}_${fMRIProcSTRING}_vn.dscalar.nii"
                                 concatInFile="${WFDir}/${Subject}/${OutputfMRIName}_Atlas${RegString}_${fMRIProcSTRING}.dtseries.nii"
-                                concatOutFile="${WFDir}/${Subject}/${OutputfMRIName}_Atlas${RegString}_${fMRIProcSTRING}_WF.dtseries.nii"
+                                concatOutFile="${WFDir}/${Subject}/${OutputfMRIName}_Atlas${RegString}_${fMRIProcSTRING}_${prepSuffix}.dtseries.nii"
 
                                 wb_command -cifti-merge "$concatDemeanVNFile" "${demeanVNArray[@]}"
                                 wb_command -cifti-average "$concatMeanFile" "${meanArray[@]}"
@@ -456,14 +552,7 @@ vaweight=$VAweightBool"
                                     --matlab-run-mode="$MatlabMode"
 
                                 if ((VAweightBool)); then
-                                    # create temporary VA_norm cifti with volume grayordinates filled with ones for weighting
-                                    # use the single-map vn file as the template, so the junk volume file is small
-                                    VAnorm=${StudyFolder}/${Subject}/${T1wFolder}/fsaverage_LR${LowResMesh}k/${Subject}.midthickness${RegString}_va_norm.${LowResMesh}k_fs_LR.dscalar.nii
-                                    tempfiles_create "tmp_VAgray_XXXXXX.dscalar.nii" tmp_VAgray_file
-                                    tempfiles_create "tmp_jnk_XXXXXX.nii.gz" tmp_jnk_file
-                                    tempfiles_create "tmp_roi_XXXXXX.nii.gz" tmp_roi_file
-                                    wb_command -cifti-separate "${concatVNFile}" COLUMN -volume-all "$tmp_jnk_file" -roi "$tmp_roi_file" -crop
-                                    wb_command -cifti-create-dense-from-template "${concatVNFile}" "$tmp_VAgray_file" -cifti "$VAnorm" -volume-all "$tmp_roi_file" -from-cropped
+                                    makeVAgray "$Subject" "$concatVNFile"
                                 fi
 
                                 # Split back into runs. The WF output keeps the grand mean and average-VN
@@ -478,7 +567,7 @@ vaweight=$VAweightBool"
                                         nTP=$(wb_command -file-information "$origFile" -only-number-of-maps)
                                         startIdx=$((cumTP + 1))
                                         endIdx=$((cumTP + nTP))
-                                        outFile="${WFDir}/${Subject}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}_WF.dtseries.nii"
+                                        outFile="${WFDir}/${Subject}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}_${prepSuffix}.dtseries.nii"
                                         wb_command -cifti-merge "$outFile" -cifti "$concatOutFile" -index "$startIdx" -up-to "$endIdx" # naive splitting
 
                                         if ((VarNormBool)); then
@@ -499,12 +588,12 @@ vaweight=$VAweightBool"
                                     fi  # if [[ -f "$origFile" ]]
                                 done  # for fMRIName in "${fMRINamesArray[@]}"
                             fi  # if ((${#demeanVNArray[@]} > 0))
-                        fi  # if [[ "$ConcatName" != "" ]] / else (single-run data)
+                        fi  # if [[ "$ConcatName" != "" ]] / elif, else (single-run data)
                     done  # for Subject in "${Subjlist[@]}"
                     echo "$wfSettings" > "$wfDoneFile"
                 fi  # if $wfComplete && [[ $KeepWishartBool == 1 ]]
 
-                # Build JSON pointing at WF files
+                # Build JSON pointing at the prepared files
                 ProfumoConfigToUse="${WFDir}/wishart_dataLocations.json"
                 echo '{' > "$ProfumoConfigToUse"
                 haveSubject=0
@@ -513,7 +602,7 @@ vaweight=$VAweightBool"
                     runLines=""
                     for fMRIName in "${fMRINamesArray[@]}"
                     do
-                        WFFile="${WFDir}/${Subject}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}_WF.dtseries.nii"
+                        WFFile="${WFDir}/${Subject}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}_${prepSuffix}.dtseries.nii"
                         if [[ -f "$WFFile" ]]
                         then
                             if [[ "$runLines" != "" ]]
@@ -525,7 +614,7 @@ vaweight=$VAweightBool"
                     done
                     if [[ "$runLines" == "" ]]
                     then
-                        log_Warn "no Wishart filtered runs for subject $Subject, leaving them out of PROFUMO"
+                        log_Warn "no prepared input files for subject $Subject, leaving them out of PROFUMO"
                         continue
                     fi
                     if ((haveSubject))
@@ -538,9 +627,9 @@ vaweight=$VAweightBool"
                 echo $'\n}' >> "$ProfumoConfigToUse"
                 if ((! haveSubject))
                 then
-                    log_Err_Abort "no Wishart filtered data was found or created for any subject"
+                    log_Err_Abort "no filtered or scaled input data was found or created for any subject"
                 fi
-                log_Msg "WF complete"
+                log_Msg "PROFUMO input preparation complete"
             fi
 
 
@@ -570,7 +659,7 @@ vaweight=$VAweightBool"
             # Never modify the original data, instead make converted copies of only the files that need it, and a config that uses them
             ConvertedDir="${PFMFolder}/ConvertedInputs"
             rm -rf "$ConvertedDir"
-            if ((NumWishart == 0))
+            if ((! prepareInputs))
             then
                 tempfiles_create "pfm_convert_XXXXXX.txt" convertMap
                 numConverted=0
@@ -637,14 +726,14 @@ vaweight=$VAweightBool"
 
             rm -rf "$ConvertedDir"
 
-            #Cleanup WF files
-            if [[ "$NumWishart" -gt 0 ]]
+            #Cleanup prepared input files
+            if ((prepareInputs))
             then
                 if ((KeepWishartBool))
                 then
-                    log_Msg "Keeping Wishart filtered files in ${WFDir}"
+                    log_Msg "Keeping prepared input files in ${WFDir}"
                 else
-                    log_Msg "Cleaning up Wishart filtered files"
+                    log_Msg "Cleaning up prepared input files"
                     rm -rf "${WFDir}"
                 fi
             fi          
