@@ -513,15 +513,24 @@ for Mesh in ${HighResMesh} ${LowResMeshes} ; do
 			Folder="${StudyFolder}/${Subject}/T1w/fsaverage_LR${Mesh}k"
 			MNIFolder="${StudyFolder}/${Subject}/MNINonLinear/fsaverage_LR${Mesh}k"
 			for Hemisphere in L R ; do
-				# Compute vertex-areas of LowResMesh in MNI space
+				# Compute vertex-areas of LowResMesh in T1 space
 				surface=${Subject}.${Hemisphere}.midthickness${RegSTRING}.${Mesh}k_fs_LR.surf.gii
 				metric=${Subject}.${Hemisphere}.midthickness${RegSTRING}_va.${Mesh}k_fs_LR.shape.gii
+				${Caret7_Command} -surface-vertex-areas ${Folder}/${surface} ${Folder}/${metric}
+				# Compute vertex-areas of LowResMesh in MNI space
 				${Caret7_Command} -surface-vertex-areas ${MNIFolder}/${surface} ${MNIFolder}/${metric}
 			done
 			# Convert va files to cifti
 			cifti=${Subject}.midthickness${RegSTRING}_va.${Mesh}k_fs_LR.dscalar.nii
 			left_metric=${Subject}.L.midthickness${RegSTRING}_va.${Mesh}k_fs_LR.shape.gii
 			right_metric=${Subject}.R.midthickness${RegSTRING}_va.${Mesh}k_fs_LR.shape.gii
+			${Caret7_Command} -cifti-create-dense-scalar ${MNIFolder}/${cifti} \
+				-left-metric ${Folder}/${left_metric} \
+				-roi-left ${MNIFolder}/${Subject}.L.atlasroi.${Mesh}k_fs_LR.shape.gii \
+				-right-metric ${Folder}/${right_metric} \
+				-roi-right ${MNIFolder}/${Subject}.R.atlasroi.${Mesh}k_fs_LR.shape.gii
+			rm ${MNIFolder}/${left_metric} ${MNIFolder}/${right_metric}
+
 			${Caret7_Command} -cifti-create-dense-scalar ${MNIFolder}/${cifti} \
 				-left-metric ${MNIFolder}/${left_metric} \
 				-roi-left ${MNIFolder}/${Subject}.L.atlasroi.${Mesh}k_fs_LR.shape.gii \
