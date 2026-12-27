@@ -41,8 +41,6 @@ fi
 
 ## MPH:
 ## Script as currently written has not been adapted to support use of the strain-based msm
-log_Err_Abort "Script needs to be adapted to support use of strain-based MSM"
-
 
 # ------------------------------------------------------------------------------
 #  Verify required environment variables are set and log value
