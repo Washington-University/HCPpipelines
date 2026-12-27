@@ -77,29 +77,27 @@ log_Msg "HighResMesh: ${HighResMesh}"
 LowResMeshes="${9}"
 log_Msg "LowResMeshes: ${LowResMeshes}"
 
-DiffusionMesh="${10}"
-log_Msg "DiffusionMesh: ${DiffusionMesh}"
 
-AtlasTransform="${11}"
+AtlasTransform="${10}"
 log_Msg "AtlasTransform: ${AtlasTransform}"
 
-InverseAtlasTransform="${12}"
+InverseAtlasTransform="${11}"
 log_Msg "InverseAtlasTransform: ${InverseAtlasTransform}"
 
-AtlasSpaceT1wImage="${13}"
+AtlasSpaceT1wImage="${12}"
 log_Msg "AtlasSpaceT1wImage: ${AtlasSpaceT1wImage}"
 
-AtlasSpaceT2wImage="${14}"
+AtlasSpaceT2wImage="${13}"
 log_Msg "AtlasSpaceT2wImage: ${AtlasSpaceT2wImage}"
 
 
-RegName="${15}"
+RegName="${14}"
 log_Msg "RegName: ${RegName}"
 
-RegNameOrig="${16}"
+RegNameOrig="${15}"
 log_Msg "RegNameOrig: ${RegNameOrig}"
 
-InflateExtraScale="${17}"
+InflateExtraScale="${16}"
 log_Msg "InflateExtraScale: ${InflateExtraScale}"
 
 
@@ -332,85 +330,6 @@ ScalarStems=(
     thickness
     MRcorrThickness
 )
-# -----------------------------
-# Function: resample CIFTI to mesh if missing
-# -----------------------------
-resample_cifti_to_mesh() {
-    local InCifti="$1"
-    local Mesh="$2"
-    local MeshFolder="$3"
-    local RegName="$4"  # optional registration name
-
-    local Base
-    Base=$(basename "$InCifti")
-    local OutCifti
-
-    if [[ ! -d "${MNINonLinearFolder}/${MeshFolder}" && "$MeshFolder" != "fsaverage_LR${HighResMesh}k" ]]; then
-        mkdir -p "${MNINonLinearFolder}/${MeshFolder}"
-    fi
-
-    # Default output name
-    OutCifti="${MNINonLinearFolder}/${MeshFolder}/${Base/.native./.${Mesh}_fs_LR.}"
-
-    # If RegName exists, change output name
-    if [[ -n "$RegName" ]]; then
-        OutCifti="${MNINonLinearFolder}/${MeshFolder}/${Base/.native./_${RegName}.${Mesh}_fs_LR.}"
-    fi
-
-    if [[ "$MeshFolder" == "fsaverage_LR${HighResMesh}k" ]]; then
-        OutCifti="${MNINonLinearFolder}/${Base/.native./.${Mesh}_fs_LR.}"
-        if [[ -n "$RegName" ]]; then
-            OutCifti="${MNINonLinearFolder}/${Base/.native./_${RegName}.${Mesh}_fs_LR.}"
-        fi
-    fi
-
-    echo "Resampling CIFTI to ${Mesh} mesh:"
-    echo "  IN : $InCifti"
-    echo "  OUT: $OutCifti"
-
-    # --- Native geometry ---
-    local L_SPHERE_NATIVE="${MNINonLinearFolder}/${NativeFolder}/${Session}.L.sphere.${RegNameOrig}.native.surf.gii"
-    local R_SPHERE_NATIVE="${MNINonLinearFolder}/${NativeFolder}/${Session}.R.sphere.${RegNameOrig}.native.surf.gii"
-
-    # If RegName is provided, replace native spheres with registered spheres
-    if [[ -n "$RegName" ]]; then
-        L_SPHERE_NATIVE="${MNINonLinearFolder}/${NativeFolder}/${Session}.L.sphere.${RegName}.native.surf.gii"
-        R_SPHERE_NATIVE="${MNINonLinearFolder}/${NativeFolder}/${Session}.R.sphere.${RegName}.native.surf.gii"
-    fi
-
-    local LeftMidthickNative="${AtlasSpaceFolder}/${NativeFolder}/${Session}.L.midthickness.native.surf.gii"
-    local RightMidthickNative="${AtlasSpaceFolder}/${NativeFolder}/${Session}.R.midthickness.native.surf.gii"
-
-    # --- Output geometry ---
-    local L_SPHERE_OUT
-    local R_SPHERE_OUT
-    L_SPHERE_OUT="${HCPPIPEDIR}/global/templates/standard_mesh_atlases/L.sphere.${Mesh}_fs_LR.surf.gii"
-    R_SPHERE_OUT="${HCPPIPEDIR}/global/templates/standard_mesh_atlases/R.sphere.${Mesh}_fs_LR.surf.gii"
-
-    local LeftMidthickStandard="${AtlasSpaceFolder}/${MeshFolder}/${Session}.L.midthickness.${Mesh}_fs_LR.surf.gii"
-    local RightMidthickStandard="${AtlasSpaceFolder}/${MeshFolder}/${Session}.R.midthickness.${Mesh}_fs_LR.surf.gii"
-
-    if [[ -n "$RegName" ]]; then
-        LeftMidthickStandard="${AtlasSpaceFolder}/${MeshFolder}/${Session}.L.midthickness_${RegName}.${Mesh}_fs_LR.surf.gii"
-        RightMidthickStandard="${AtlasSpaceFolder}/${MeshFolder}/${Session}.R.midthickness_${RegName}.${Mesh}_fs_LR.surf.gii"
-    fi
-
-    local GREYORD
-    GREYORD="${HCPPIPEDIR}/global/templates/surface-only_cifti/CortexOnly.${Mesh}_fs_LR.dscalar.nii"
-
-    ${CARET7DIR}/wb_command -cifti-resample \
-        "$InCifti" COLUMN \
-        "$GREYORD" COLUMN \
-        ADAP_BARY_AREA CUBIC "$OutCifti" \
-        -left-spheres "$L_SPHERE_NATIVE" "$L_SPHERE_OUT" \
-        -left-area-surfs "$LeftMidthickNative" "$LeftMidthickStandard" \
-        -right-spheres "$R_SPHERE_NATIVE" "$R_SPHERE_OUT" \
-        -right-area-surfs "$RightMidthickNative" "$RightMidthickStandard"
-}
-
-
-
-
 
 # -----------------------------
 # Helper: process a mesh folder (dlabel + dscalar + optional Myelin)
@@ -432,15 +351,10 @@ process_mesh_folder() {
             File="${Session}.${Stem}${Prefix}.dlabel.nii"
             Path="${MNINonLinearFolder}/${MeshFolder}/${File}"
         else
-            # LowResMesh: resample from native if missing
-            local InCifti="${MNINonLinearFolder}/${NativeFolder}/${Session}.${Stem}.native.dlabel.nii"
             File="${Session}.${Stem}.${Mesh}_fs_LR.dlabel.nii"
             Path="${MNINonLinearFolder}/${MeshFolder}/${File}"
             if [[ "$MeshFolder" == "fsaverage_LR${HighResMesh}k" ]]; then
                 Path="${MNINonLinearFolder}/${File}"
-            fi
-            if [[ "$MeshFolder" == "fsaverage_LR${DiffusionMesh}k" ]]; then
-                resample_cifti_to_mesh "$InCifti" "$Mesh" "$MeshFolder" ""
             fi
         fi
         add_to_spec "$Spec" "$Path"
@@ -452,19 +366,10 @@ process_mesh_folder() {
             File="${Session}.${Stem}${Prefix}.dscalar.nii"
             Path="${MNINonLinearFolder}/${MeshFolder}/${File}"
         else
-            # LowResMesh: resample from native if missing
-            local InCifti="${MNINonLinearFolder}/${NativeFolder}/${Session}.${Stem}.native.dscalar.nii"
-            if [[ ! -f "${InCifti}" ]]; then
-                echo "Missing: ${InCifti}, skipping..."
-                continue
-            fi
             File="${Session}.${Stem}.${Mesh}_fs_LR.dscalar.nii"
             Path="${MNINonLinearFolder}/${MeshFolder}/${File}"
             if [[ "$MeshFolder" == "fsaverage_LR${HighResMesh}k" ]]; then
                 Path="${MNINonLinearFolder}/${File}"
-            fi
-            if [[ "$MeshFolder" == "fsaverage_LR${DiffusionMesh}k" ]]; then
-                resample_cifti_to_mesh "$InCifti" "$Mesh" "$MeshFolder" ""
             fi
         fi
         add_to_spec "$Spec" "$Path"
@@ -476,19 +381,10 @@ process_mesh_folder() {
         if [[ "$MeshFolder" == "$NativeFolder" ]]; then
             continue
         else
-            # LowResMesh: resample from native if missing
-            local InCifti="${MNINonLinearFolder}/${NativeFolder}/${Session}.${Stem}.native.dscalar.nii"
-            if [[ ! -f "${InCifti}" ]]; then
-                echo "Missing: ${InCifti}, skipping..."
-                continue
-            fi
             File="${Session}.${Stem}_${RegName}.${Mesh}_fs_LR.dscalar.nii"
             Path="${MNINonLinearFolder}/${MeshFolder}/${File}"
             if [[ "$MeshFolder" == "fsaverage_LR${HighResMesh}k" ]]; then
                 Path="${MNINonLinearFolder}/${File}"
-            fi
-            if [[ "$MeshFolder" == "fsaverage_LR${DiffusionMesh}k" ]]; then
-                resample_cifti_to_mesh "$InCifti" "$Mesh" "$MeshFolder" "$RegName"
             fi
         fi
         add_to_spec "$Spec" "$Path"
