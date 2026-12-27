@@ -524,7 +524,7 @@ for Mesh in ${HighResMesh} ${LowResMeshes} ; do
 			cifti=${Subject}.midthickness${RegSTRING}_va.${Mesh}k_fs_LR.dscalar.nii
 			left_metric=${Subject}.L.midthickness${RegSTRING}_va.${Mesh}k_fs_LR.shape.gii
 			right_metric=${Subject}.R.midthickness${RegSTRING}_va.${Mesh}k_fs_LR.shape.gii
-			${Caret7_Command} -cifti-create-dense-scalar ${MNIFolder}/${cifti} \
+			${Caret7_Command} -cifti-create-dense-scalar ${Folder}/${cifti} \
 				-left-metric ${Folder}/${left_metric} \
 				-roi-left ${MNIFolder}/${Subject}.L.atlasroi.${Mesh}k_fs_LR.shape.gii \
 				-right-metric ${Folder}/${right_metric} \
