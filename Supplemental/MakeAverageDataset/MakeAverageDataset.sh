@@ -88,9 +88,9 @@ opts_AddMandatory '--study-folder' 'StudyFolder' 'path' "path to study folder"
 
 opts_AddMandatory '--group-average-name' 'GroupAverageName' 'name' "output group average name (e.g. S900)"
 
-opts_AddMandatory '--surface-atlas-dir' 'SurfaceAtlasDIR' 'path' "location of the standard surfaces (e.g. ${HCPPIPEDIR}/global/templates/91282_Greyordinates)"
+opts_AddMandatory '--surface-atlas-dir' 'SurfaceAtlasDIR' 'path' "location of the standard surfaces"
 
-opts_AddMandatory '--grayordinates-space-dir' 'GrayordinatesSpaceDIR' 'path' "location of the standard grayorinates space"
+opts_AddMandatory '--grayordinates-space-dir' 'GrayordinatesSpaceDIR' 'path' "location of the standard grayorinates space (@ delimited list)"
 
 opts_AddMandatory '--high-res-mesh' 'HighResMesh' 'numstring' "representing the highres mesh (e.g. 164)"
 
@@ -160,6 +160,9 @@ log_Msg "After delimiter substitution, LowResMeshes: ${LowResMeshes}"
 
 Subjlist=`echo ${Subjlist} | sed 's/@/ /g'`
 log_Msg "After delimiter substitution, Subjlist: ${Subjlist}"
+
+GrayordinatesSpaceDIR=`echo ${GrayordinatesSpaceDIR} | sed 's/@/ /g'`
+log_Msg "After delimiter substitution, GrayordinatesSpaceDIR: ${GrayordinatesSpaceDIR}"
 
 VideenMaps=`echo ${VideenMaps} | sed 's/@/ /g'`
 log_Msg "After delimiter substitution, VideenMaps: ${VideenMaps}"
@@ -309,14 +312,15 @@ for AtlasName in "${Atlas[@]}" ; do
 			log_Msg "Adding surf_file to spec_file ('${surf_file}' to '${spec_file}')"
 			${Caret7_Command} -add-to-spec-file ${spec_file} ${Structure} ${surf_file}
 		fi
-
+		i=0
 		for LowResMesh in ${LowResMeshes} ; do
 			log_Msg "LowResMesh: ${LowResMesh}"
 			file1=${SurfaceAtlasDIR}/${Hemisphere}.sphere.${LowResMesh}k_fs_LR.surf.gii
 			file2=${CommonAtlasFolder}/fsaverage_LR${LowResMesh}k/${GroupAverageName}.${Hemisphere}.sphere.${LowResMesh}k_fs_LR.surf.gii
 			cp ${file1} ${file2}
+    		GrayordinatesSpaceDIR_Current=$(echo ${GrayordinatesSpaceDIR} | awk -v i="$i" '{print $i+1}')
 
-			file1=${GrayordinatesSpaceDIR}/${Hemisphere}.atlasroi.${LowResMesh}k_fs_LR.shape.gii
+			file1=${GrayordinatesSpaceDIR_Current}/${Hemisphere}.atlasroi.${LowResMesh}k_fs_LR.shape.gii
 			file2=${CommonAtlasFolder}/fsaverage_LR${LowResMesh}k/${GroupAverageName}.${Hemisphere}.atlasroi.${LowResMesh}k_fs_LR.shape.gii
 			cp ${file1} ${file2}
 
@@ -330,6 +334,7 @@ for AtlasName in "${Atlas[@]}" ; do
 				log_Msg "Adding surf_file to spec_file ('${surf_file}' to '${spec_file}')"
 				${Caret7_Command} -add-to-spec-file ${spec_file} ${Structure} ${surf_file}
 			fi
+			i=$((i+1))
 
 		done
 
