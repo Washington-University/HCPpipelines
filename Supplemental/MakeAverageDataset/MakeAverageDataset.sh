@@ -529,7 +529,7 @@ for Mesh in ${HighResMesh} ${LowResMeshes} ; do
 				-roi-left ${MNIFolder}/${Subject}.L.atlasroi.${Mesh}k_fs_LR.shape.gii \
 				-right-metric ${Folder}/${right_metric} \
 				-roi-right ${MNIFolder}/${Subject}.R.atlasroi.${Mesh}k_fs_LR.shape.gii
-			rm ${MNIFolder}/${left_metric} ${MNIFolder}/${right_metric}
+			rm ${Folder}/${left_metric} ${Folder}/${right_metric}
 
 			${Caret7_Command} -cifti-create-dense-scalar ${MNIFolder}/${cifti} \
 				-left-metric ${MNIFolder}/${left_metric} \
