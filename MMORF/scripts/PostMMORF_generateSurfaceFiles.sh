@@ -107,8 +107,6 @@ MNINonLinearFolder="$StudyFolder"/"$Session"/"MNINonLinear"
 LowResMeshes=${LowResMeshes//@/ }
 log_Msg "LowResMeshes: ${LowResMeshes}"
 
-LowResMeshes="${LowResMeshes} ${DiffusionMesh}"
-
 
 if [ ! -e "$AtlasSpaceFolder"/"$NativeFolder" ] ; then
     mkdir "$AtlasSpaceFolder"/"$NativeFolder"
