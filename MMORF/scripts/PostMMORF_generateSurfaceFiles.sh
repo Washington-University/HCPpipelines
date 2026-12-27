@@ -130,10 +130,6 @@ if [ ! -e "$AtlasSpaceFolder"/Results ] ; then
     mkdir "$AtlasSpaceFolder"/Results
 fi
 
-if [[ ! -d "${MNINonLinearFolder}/fsaverage_LR"$DiffusionMesh"k" ]]; then
-    mkdir -p "${MNINonLinearFolder}/fsaverage_LR"$DiffusionMesh"k"
-fi
-
 
 if [ "${T2wImage}" != "NONE" ]; then
     ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/"$NativeFolder"/"$Session".native.wb.spec INVALID "$AtlasSpaceFolder"/"$AtlasSpaceT2wImage".nii.gz
