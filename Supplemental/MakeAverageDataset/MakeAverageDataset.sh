@@ -318,8 +318,9 @@ for AtlasName in "${Atlas[@]}" ; do
 			file1=${SurfaceAtlasDIR}/${Hemisphere}.sphere.${LowResMesh}k_fs_LR.surf.gii
 			file2=${CommonAtlasFolder}/fsaverage_LR${LowResMesh}k/${GroupAverageName}.${Hemisphere}.sphere.${LowResMesh}k_fs_LR.surf.gii
 			cp ${file1} ${file2}
-    		GrayordinatesSpaceDIR_Current=$(echo ${GrayordinatesSpaceDIR} | awk -v i="$i" '{print $i+1}')
-
+			log_Msg "GrayordinatesSpaceDIR: ${GrayordinatesSpaceDIR}}"
+    		GrayordinatesSpaceDIR_Current=$(echo ${GrayordinatesSpaceDIR} | awk -v i="$i" '{print $(i+1)}')
+			log_Msg "GrayordinatesSpaceDIR_Current: ${GrayordinatesSpaceDIR_Current}"
 			file1=${GrayordinatesSpaceDIR_Current}/${Hemisphere}.atlasroi.${LowResMesh}k_fs_LR.shape.gii
 			file2=${CommonAtlasFolder}/fsaverage_LR${LowResMesh}k/${GroupAverageName}.${Hemisphere}.atlasroi.${LowResMesh}k_fs_LR.shape.gii
 			cp ${file1} ${file2}
