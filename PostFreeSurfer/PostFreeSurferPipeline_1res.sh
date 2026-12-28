@@ -98,7 +98,7 @@ PipelineScripts="$HCPPIPEDIR_PostFS"
 # ------------------------------------------------------------------------------
 T1wImage="T1w_acpc_dc"
 T1wFolder="T1w" #Location of T1w images
-T2wFolder="T2w" #Location of T1w images
+T2wFolder="T2w" #Location of T2w images
 T2wImage="T2w_acpc_dc"
 AtlasSpaceFolder="MNINonLinear"
 NativeFolder="Native"
@@ -154,11 +154,6 @@ ComplianceMsg=""
 
 # -- T2w image
 
-if [[ $("$FSLDIR"/bin/imtest "$T2wFolder/T2w") == '0' ]]; then
-    ComplianceMsg+=" T2w image not present"
-    Compliance="LegacyStyleData"
-    T2wRestoreImage="NONE"
-fi
 
 if [[ "${RegName}" == "FS" ]]; then
     log_Warn "FreeSurfer's surface registration (based on cortical folding) is deprecated in the"

@@ -105,7 +105,7 @@ if [ `${FSLDIR}/bin/imtest ${OrginalT2wImage}` -eq 0 ]; then
 else
   T2wPresent="YES"
 fi
-
+T2wPresent="YES"
 LeftGreyRibbonValue="3"
 RightGreyRibbonValue="42"
 MyelinMappingFWHM="5"
@@ -115,7 +115,7 @@ SurfaceSmoothingSigma=`echo "$SurfaceSmoothingFWHM / (2 * sqrt(2 * l(2)))" | bc 
 
 LowResMeshes=`echo ${LowResMeshes} | sed 's/@/ /g'`
 
-MapListFunc="corrThickness@shape"
+MapListFunc="corrThickness@shape MRcorrThickness@shape MRcorrThickness_intercept@shape MRcorrThickness_normcoeffs@shape MRcorrThickness_curvs@shape MRcorrThickness_coeffs@shape"
 if [ "${T2wPresent}" = "YES" ] ; then
   MapListFunc+=" MyelinMap@func SmoothedMyelinMap@func MyelinMap_BC@func SmoothedMyelinMap_BC@func"
 fi
@@ -131,7 +131,7 @@ for Hemisphere in L R ; do
   if [ ${RegName} = "MSMSulc" ] ; then
     RegSphere="${AtlasSpaceFolder}/${NativeFolder}/${Subject}.${Hemisphere}.sphere.MSMSulc.native.surf.gii"
   else
-    RegSphere="${AtlasSpaceFolder}/${NativeFolder}/${Subject}.${Hemisphere}.sphere.reg.reg_LR.native.surf.gii"
+    RegSphere="${AtlasSpaceFolder}/${NativeFolder}/${Subject}.${Hemisphere}.sphere.${RegName}.native.surf.gii"
   fi
 
   for STRING in $MapListFunc ; do
