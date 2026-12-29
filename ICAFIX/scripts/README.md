@@ -8,13 +8,13 @@ the ICAFIX scripts.
 The `Compiled_prepareICAs` sub-directory contains a compiled version of the
 `prepareICAs` function used by the `PostFix.sh` script.
 
-This was compiled using MATLAB release R2017b and requires that the
+This was compiled using MATLAB release R2026b and requires that the
 environment variable `MATLAB_COMPILER_RUNTIME` be set to the directory
-containing the MATLAB Compiler Runtime (MCR) for MATLAB release R2017b.
+containing the MATLAB Compiler Runtime (MCR) for MATLAB release R2026b.
 
 For example,
 
-	export MATLAB_COMPILER_RUNTIME=/export/matlab/MCR/R2017b/v93
+	export MATLAB_COMPILER_RUNTIME=/export/matlab/MCR/R2026b
 
 ## Notes on Compiled_functionhighpassandvariancenormalize directory
 
@@ -22,7 +22,7 @@ The `Compiled_functionhighpassandvariancenormalize` sub-directory contains a com
 `functionhighpassandvariancenormalize` function used by the
 `hcp_fix_multi_run` and `ReApplyFixMultiRunPipeline.sh` scripts.
 
-It was also compiled using MATLAB release R2017b, and
+It was also compiled using MATLAB release R2026b, and
 `MATLAB_COMPILER_RUNTIME` should be set accordingly (see above).
 
 ## Notes on Compile_MATLAB_code.sh script
@@ -37,7 +37,7 @@ To do so, make sure the following environment variables are set:
 	 HCPPIPEDIR  = the root directory of your installation of the HCP Pipeline Scripts
 	               (e.g., /home/user/projects/Pipelines)
 	 MATLAB_HOME = the root directory of your installation of MATLAB that you would like
-	               to use for the compilation (e.g., /usr/local/MATLAB/R2017b)
+	               to use for the compilation (e.g., /usr/local/MATLAB/R2026b)
 
 Then run the `Compile_MATLAB_code.sh` script, which will create the compiled
 MATLAB code in the `${HCPPIPEDIR}/ICAFIX/scripts/Compiled_<functionName>` directories.
