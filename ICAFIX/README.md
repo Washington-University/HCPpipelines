@@ -97,19 +97,19 @@ MATLAB, your options are either to use compiled MATLAB or Octave.
 #### hcp_fix_multi_run, ReApplyFixMultiRunPipeline
 
 * The `MATLAB_COMPILER_RUNTIME` environment variable must to set to
-the directory containing the 'R2022b' MCR, which is the version of the MCR
+the directory containing the 'R2026b' MCR, which is the version of the MCR
 used to compile the MATLAB functions specific to the HCPpipelines (as opposed
 to the FIX distribution).  If you are using legacy matlab/R-based FSL fix, this
 is a different runtime version than legacy FSL fix uses.
 
 i.e.,
 
-	export MATLAB_COMPILER_RUNTIME=/export/matlab/MCR/R2022b
+	export MATLAB_COMPILER_RUNTIME=/export/matlab/MCR/R2026b
 
 #### PostFix
 
 The `MATLAB_COMPILER_RUNTIME` environment variable must be set to the
-directory containing the 'R2022b' MCR (i.e., same as with
+directory containing the 'R2026b' MCR (i.e., same as with
 `hcp_fix_multi_run` and `ReApplyFixMultiRunPipeline`).
 
 #### hcp_fix, ReApplyFixPipeline
