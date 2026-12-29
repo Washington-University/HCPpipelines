@@ -84,9 +84,11 @@ log_Msg "FreeSurfer2CaretConvertAndRegisterNonLinear_1res.sh: RegName: ${RegName
 if [ "${RegName}" == "MSMSulc" ]; then
   RegString=""
   RegString1=""
+  RegString2="_${RegName}"
 else
   RegString=".${RegName}"
   RegString1="_${RegName}"
+  RegString2="_${RegName}"
 fi
 
 LowResMeshes=`echo ${LowResMeshes} | sed 's/@/ /g'`
@@ -260,7 +262,7 @@ for Hemisphere in L R ; do
       ${CARET7DIR}/wb_command -metric-resample "$AtlasSpaceFolder"/"$NativeFolder"/"$Subject"."$Hemisphere"."$Map".native.shape.gii ${RegSphere} "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Subject"."$Hemisphere".sphere."$LowResMesh"k_fs_LR.surf.gii ADAP_BARY_AREA "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Subject"."$Hemisphere"."$Map"${RegString1}."$LowResMesh"k_fs_LR.shape.gii -area-surfs "$T1wFolder"/"$NativeFolder"/"$Subject"."$Hemisphere".midthickness.native.surf.gii "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Subject"."$Hemisphere".midthickness${RegString1}."$LowResMesh"k_fs_LR.surf.gii -current-roi "$AtlasSpaceFolder"/"$NativeFolder"/"$Subject"."$Hemisphere".roi.native.shape.gii
       ${CARET7DIR}/wb_command -metric-mask "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Subject"."$Hemisphere"."$Map"${RegString1}."$LowResMesh"k_fs_LR.shape.gii "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Subject"."$Hemisphere".atlasroi."$LowResMesh"k_fs_LR.shape.gii "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Subject"."$Hemisphere"."$Map"${RegString1}."$LowResMesh"k_fs_LR.shape.gii
     done
-    ${CARET7DIR}/wb_command -metric-resample "$AtlasSpaceFolder"/"$NativeFolder"/"$Subject"."$Hemisphere".ArealDistortion${RegString1}.native.shape.gii ${RegSphere} "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Subject"."$Hemisphere".sphere."$LowResMesh"k_fs_LR.surf.gii ADAP_BARY_AREA "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Subject"."$Hemisphere".ArealDistortion${RegString1}."$LowResMesh"k_fs_LR.shape.gii -area-surfs "$T1wFolder"/"$NativeFolder"/"$Subject"."$Hemisphere".midthickness.native.surf.gii "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Subject"."$Hemisphere".midthickness${RegString1}."$LowResMesh"k_fs_LR.surf.gii
+    ${CARET7DIR}/wb_command -metric-resample "$AtlasSpaceFolder"/"$NativeFolder"/"$Subject"."$Hemisphere".ArealDistortion${RegString2}.native.shape.gii ${RegSphere} "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Subject"."$Hemisphere".sphere."$LowResMesh"k_fs_LR.surf.gii ADAP_BARY_AREA "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Subject"."$Hemisphere".ArealDistortion${RegString2}."$LowResMesh"k_fs_LR.shape.gii -area-surfs "$T1wFolder"/"$NativeFolder"/"$Subject"."$Hemisphere".midthickness.native.surf.gii "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Subject"."$Hemisphere".midthickness${RegString1}."$LowResMesh"k_fs_LR.surf.gii
     ${CARET7DIR}/wb_command -metric-resample "$AtlasSpaceFolder"/"$NativeFolder"/"$Subject"."$Hemisphere".sulc.native.shape.gii ${RegSphere} "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Subject"."$Hemisphere".sphere."$LowResMesh"k_fs_LR.surf.gii ADAP_BARY_AREA "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Subject"."$Hemisphere".sulc${RegString1}."$LowResMesh"k_fs_LR.shape.gii -area-surfs "$T1wFolder"/"$NativeFolder"/"$Subject"."$Hemisphere".midthickness.native.surf.gii "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Subject"."$Hemisphere".midthickness${RegString1}."$LowResMesh"k_fs_LR.surf.gii
     ##These are MSMSulc special.
     if [ "${RegName}" == "MSMSulc" ] ; then
@@ -310,14 +312,14 @@ for STRING in ${STRINGII} ; do
   ${CARET7DIR}/wb_command -set-map-names "$Folder"/"$Subject".thickness${RegString1}."$Mesh".dscalar.nii -map 1 "${Subject}_Thickness"
   ${CARET7DIR}/wb_command -cifti-palette "$Folder"/"$Subject".thickness${RegString1}."$Mesh".dscalar.nii MODE_AUTO_SCALE_PERCENTAGE "$Folder"/"$Subject".thickness${RegString1}."$Mesh".dscalar.nii -pos-percent 4 96 -interpolate true -palette-name videen_style -disp-pos true -disp-neg false -disp-zero false
 
-  ${CARET7DIR}/wb_command -cifti-create-dense-scalar "$Folder"/"$Subject".ArealDistortion${RegString1}."$Mesh".dscalar.nii -left-metric "$Folder"/"$Subject".L.ArealDistortion${RegString1}."$Mesh".shape.gii -right-metric "$Folder"/"$Subject".R.ArealDistortion${RegString1}."$Mesh".shape.gii
-  ${CARET7DIR}/wb_command -set-map-names "$Folder"/"$Subject".ArealDistortion${RegString1}."$Mesh".dscalar.nii -map 1 "${Subject}_ArealDistortion${RegString1}"
-  ${CARET7DIR}/wb_command -cifti-palette "$Folder"/"$Subject".ArealDistortion${RegString1}."$Mesh".dscalar.nii MODE_USER_SCALE "$Folder"/"$Subject".ArealDistortion${RegString1}."$Mesh".dscalar.nii -pos-user 0 1 -neg-user 0 -1 -interpolate true -palette-name ROY-BIG-BL -disp-pos true -disp-neg true -disp-zero false
+  ${CARET7DIR}/wb_command -cifti-create-dense-scalar "$Folder"/"$Subject".ArealDistortion${RegString2}."$Mesh".dscalar.nii -left-metric "$Folder"/"$Subject".L.ArealDistortion${RegString2}."$Mesh".shape.gii -right-metric "$Folder"/"$Subject".R.ArealDistortion${RegString2}."$Mesh".shape.gii
+  ${CARET7DIR}/wb_command -set-map-names "$Folder"/"$Subject".ArealDistortion${RegString2}."$Mesh".dscalar.nii -map 1 "${Subject}_ArealDistortion${RegString2}"
+  ${CARET7DIR}/wb_command -cifti-palette "$Folder"/"$Subject".ArealDistortion${RegString2}."$Mesh".dscalar.nii MODE_USER_SCALE "$Folder"/"$Subject".ArealDistortion${RegString2}."$Mesh".dscalar.nii -pos-user 0 1 -neg-user 0 -1 -interpolate true -palette-name ROY-BIG-BL -disp-pos true -disp-neg true -disp-zero false
 
-  if [ "${RegName}" == "MSMSulc"] ; then
+  if [ "${RegName}" == "MSMSulc" ] ; then
     for Map in aparc aparc.a2009s BA ; do
-      if [ -e "$Folder"/"$Subject".L.${Map}."$Mesh".label.gii ] ; then
-        ${CARET7DIR}/wb_command -cifti-create-label "$Folder"/"$Subject".${Map}${RegString1}."$Mesh".dlabel.nii -left-label "$Folder"/"$Subject".L.${Map}."$Mesh".label.gii -roi-left "$Folder"/"$Subject".L."$ROI"."$Mesh".shape.gii -right-label "$Folder"/"$Subject".R.${Map}."$Mesh".label.gii -roi-right "$Folder"/"$Subject".R."$ROI"."$Mesh".shape.gii
+      if [ -e "$Folder"/"$Subject".L.${Map}${RegString1}."$Mesh".label.gii ] ; then
+        ${CARET7DIR}/wb_command -cifti-create-label "$Folder"/"$Subject".${Map}${RegString1}."$Mesh".dlabel.nii -left-label "$Folder"/"$Subject".L.${Map}${RegString1}."$Mesh".label.gii -roi-left "$Folder"/"$Subject".L."$ROI"."$Mesh".shape.gii -right-label "$Folder"/"$Subject".R.${Map}${RegString1}."$Mesh".label.gii -roi-right "$Folder"/"$Subject".R."$ROI"."$Mesh".shape.gii
         ${CARET7DIR}/wb_command -set-map-names "$Folder"/"$Subject".${Map}${RegString1}."$Mesh".dlabel.nii -map 1 "$Subject"_${Map}${RegString1}
       fi
     done
