@@ -197,6 +197,7 @@ RandomSeed="$randSeed" # random seed for PROFUMO reproducibility
 # RefImage will be auto-set based on data type below
 
 # build Profumo data location json
+# to exclude a run for a specific subject, leave it out of this file (if using multi-run FIX, the concatenated file must not contain it either)
 mkdir -p "$PFMFolder"
 echo '{' > "$ProfumoConfig"
 for Subject in $(echo $Subjlist | tr "@" "\n"); do

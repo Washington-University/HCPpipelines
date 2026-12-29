@@ -36,7 +36,7 @@ opts_AddMandatory '--group-average-name' 'GroupAverageName' 'string' 'name to us
 opts_AddMandatory '--pfm-dimension' 'PFMdim' 'integer' "PFM dimensionality (e.g., 76, 92, 65)"
 opts_AddMandatory '--pfm-folder' 'PFMFolder' 'path' "path to PFM results folder containing Results.ppp"
 opts_AddMandatory '--surf-reg-name' 'RegName' 'MSMAll' "the registration string corresponding to the input files"
-opts_AddMandatory '--profumo-config' 'ProfumoConfig' 'path' "path to PROFUMO JSON configuration file"
+opts_AddMandatory '--profumo-config' 'ProfumoConfig' 'path' "path to PROFUMO JSON configuration file, which must use the names from --subject-list and --fmri-names. Runs that exist but aren't in this file are excluded from all steps"
 opts_AddMandatory '--profumo-tr' 'TR' "seconds" "repetition time for PROFUMO analysis"
 opts_AddMandatory '--ref-image' 'RefImage' 'path' "reference image for PROFUMO postprocessing"
 opts_AddMandatory '--runs-timepoints' 'RunsXNumTimePoints' "total timepoints across runs" "total timepoints across runs"
@@ -152,6 +152,10 @@ function stepWillRun()
 }
 
 #check inputs before doing anything slow, or removing any previous outputs
+if [[ ! -f "$ProfumoConfig" ]]
+then
+    log_Err_Abort "PROFUMO config file not found: '$ProfumoConfig'"
+fi
 if stepWillRun RunPROFUMO || stepWillRun PostPROFUMO
 then
     if [[ "$ProfumoSingularity" == "" ]]
@@ -174,10 +178,6 @@ then
     if ((prepareInputs)) && [[ "$ConcatName" == "" && "@$fMRINames@" == *"@$OutputfMRIName@"* ]]
     then
         log_Err_Abort "when filtering or scaling single-run data, --output-fmri-name must not be the same as any run in --fmri-names: '$OutputfMRIName'"
-    fi
-    if ((NumWishart == 0)) && [[ ! -f "$ProfumoConfig" ]]
-    then
-        log_Err_Abort "PROFUMO config file not found: '$ProfumoConfig'"
     fi
     if [[ "$InitialMaps" != "" && ! -f "$InitialMaps" ]]
     then
@@ -216,32 +216,125 @@ function listConfigCiftis()
     perl -0777 -ne 'while (m{"((?:[^"\\]|\\.)*\.nii)"}g) { my $p = $1; $p =~ s{\\(.)}{$1}g; print "$p\n"; }' "$1"
 }
 
-#without wishart filtering, the config has always selected the data, but scaling finds the files from the other arguments, so make sure they agree
-if stepWillRun RunPROFUMO && ((NumWishart == 0 && prepareInputs))
-then
-    tempfiles_create "pfm_configfiles_XXXXXX.txt" configFiles
-    tempfiles_create "pfm_expectedfiles_XXXXXX.txt" expectedFiles
-    while IFS= read -r filePath
+#print the (unescaped) subject, run, and file path of every run in a PROFUMO json config, tab separated, one run per line
+function listConfigRuns()
+{
+    perl -0777 -ne '
+        my $str = qr{"((?:[^"\\]|\\.)*)"}s;
+        while (m/$str\s*:\s*\{((?:[^"{}]|"(?:[^"\\]|\\.)*")*)\}/sg)
+        {
+            my ($subject, $runs) = ($1, $2);
+            while ($runs =~ m/$str\s*:\s*$str/sg)
+            {
+                my @fields = ($subject, $1, $2);
+                s{\\(.)}{$1}g for @fields;
+                print join("\t", @fields), "\n";
+            }
+        }' "$1"
+}
+
+function getRunFile()
+{
+    echo "${StudyFolder}/$1/${AtlasSpaceFolder}/Results/$2/$2_Atlas${RegString}_${fMRIProcSTRING}.dtseries.nii"
+}
+
+#the concatenated file must contain exactly the selected runs, but we can only check the total length
+function checkConcatLength()
+{
+    local subject="$1" concatFile concatTP nTP sumTP=0 fMRIName
+    concatFile=$(getRunFile "$subject" "$ConcatName")
+    concatTP=$(wb_command -file-information "$concatFile" -only-number-of-maps)
+    for fMRIName in "${fMRINamesArray[@]}"
     do
-        readlink -m "$filePath"
-    done < <(listConfigCiftis "$ProfumoConfig") | sort -u > "$configFiles"
-    for Subject in "${Subjlist[@]}"
-    do
-        for fMRIName in "${fMRINamesArray[@]}"
-        do
-            origFile="${StudyFolder}/${Subject}/${AtlasSpaceFolder}/Results/${fMRIName}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}.dtseries.nii"
-            if [[ -f "$origFile" ]]
-            then
-                readlink -m "$origFile"
-            fi
-        done
-    done | sort -u > "$expectedFiles"
-    if ! cmp -s "$configFiles" "$expectedFiles"
+        if runSelected "$subject" "$fMRIName"
+        then
+            nTP=$(wb_command -file-information "$(getRunFile "$subject" "$fMRIName")" -only-number-of-maps)
+            sumTP=$((sumTP + nTP))
+        fi
+    done
+    if ((sumTP != concatTP))
     then
-        log_Msg "differences between files in --profumo-config (<) and existing files for --subject-list and --fmri-names (>):"
-        diff "$configFiles" "$expectedFiles" || true
-        log_Err_Abort "variance normalization and vertex area weighting require --profumo-config to contain the same files as --subject-list and --fmri-names, change them to match, or use --variance-normalization=NO and --weight-vertex-areas=NO to use the config's files as they are"
+        log_Err_Abort "subject $subject: the runs in both --fmri-names and --profumo-config have $sumTP total timepoints, but '$concatFile' has $concatTP.  They must be exactly the concatenated runs, with --fmri-names in the same order (see global/scripts/ExtractFromMRFIXConcat.sh for making a concatenated file from a subset of runs)"
     fi
+}
+
+#choose the runs to use once, so that all steps agree: they must be in --subject-list, --fmri-names, and --profumo-config, and exist
+#selectedRuns has the same indices as Subjlist, each element is like "@run1@run2@" (mac's old bash doesn't have associative arrays)
+selectedRuns=()
+selectedInd=0
+function runSelected()
+{
+    local tries=0
+    #start from the previous subject, because this is generally called with the subjects in order
+    while [[ "${Subjlist[selectedInd]}" != "$1" ]]
+    do
+        selectedInd=$(((selectedInd + 1) % ${#Subjlist[@]}))
+        tries=$((tries + 1))
+        if ((tries >= ${#Subjlist[@]})); then return 1; fi
+    done
+    [[ "${selectedRuns[selectedInd]}" == *"@$2@"* ]]
+}
+
+tempfiles_create "pfm_configruns_XXXXXX.txt" configRuns
+listConfigRuns "$ProfumoConfig" > "$configRuns"
+if ((prepareInputs)) && stepWillRun RunPROFUMO
+then
+    #we make our own config in this case, so don't silently ignore anything in the user's config
+    while IFS=$'\t' read -r Subject fMRIName filePath
+    do
+        if [[ "@$SubjlistRaw@" != *"@$Subject@"* || "@$fMRINames@" != *"@$fMRIName@"* ]]
+        then
+            log_Err_Abort "--profumo-config contains subject '$Subject' run '$fMRIName', which is not in --subject-list and --fmri-names"
+        fi
+        origFile=$(getRunFile "$Subject" "$fMRIName")
+        if [[ "$(readlink -m "$filePath")" != "$(readlink -m "$origFile")" ]]
+        then
+            log_Err_Abort "filtering and scaling use '$origFile', but --profumo-config has a different file for subject '$Subject' run '$fMRIName': '$filePath'"
+        fi
+        if [[ ! -f "$origFile" ]]
+        then
+            log_Err_Abort "file in --profumo-config not found: '$filePath'"
+        fi
+    done < "$configRuns"
+fi
+selectedSubjects=""
+selectionText=""
+for ((i = 0; i < ${#Subjlist[@]}; ++i))
+do
+    Subject="${Subjlist[i]}"
+    selectedRuns[i]="@"
+    excluded=""
+    subjConfigRuns="@$(matchsubj="$Subject" awk -F '\t' '$1 == ENVIRON["matchsubj"] {printf "%s@", $2}' "$configRuns")"
+    for fMRIName in "${fMRINamesArray[@]}"
+    do
+        if [[ -f "$(getRunFile "$Subject" "$fMRIName")" ]]
+        then
+            if [[ "$subjConfigRuns" == *"@$fMRIName@"* ]]
+            then
+                selectedRuns[i]+="$fMRIName@"
+            else
+                excluded+=" $fMRIName"
+            fi
+        fi
+    done
+    if [[ "$excluded" != "" ]]
+    then
+        log_Warn "subject $Subject: excluding runs that aren't in --profumo-config:$excluded"
+    fi
+    if [[ "${selectedRuns[i]}" != "@" ]]
+    then
+        selectedSubjects+="${selectedSubjects:+@}$Subject"
+        selectionText+=" $Subject:${selectedRuns[i]}"
+        if [[ "$excluded" != "" && "$ConcatName" != "" && -f "$(getRunFile "$Subject" "$ConcatName")" ]]
+        then
+            #RSN regression uses the concatenated file, so it must not contain the excluded runs
+            checkConcatLength "$Subject"
+        fi
+    fi
+done
+if [[ "$selectedSubjects" == "" ]]
+then
+    log_Err_Abort "no existing runs are in all of --subject-list, --fmri-names, and --profumo-config, the config must use the same subject and run names"
 fi
 
 #make a cifti with normalized vertex areas on the surface and ones in the voxels, sets tmp_VAgray_file
@@ -319,8 +412,7 @@ do
                 # Kept WF files are only reused if they were completed with the same settings and the inputs haven't changed since.
                 # wfDoneFile is written last, so an interrupted run is never mistaken for a complete one
                 wfDoneFile="${WFDir}/wishart_settings.txt"
-                wfSettings="subjects=$SubjlistRaw
-runs=$fMRINames
+                wfSettings="runs=$selectionText
 concat=$ConcatName
 outname=$OutputfMRIName
 reg=$RegName
@@ -340,7 +432,7 @@ vaweight=$VAweightBool"
                     do
                         inputFile="${StudyFolder}/${Subject}/${AtlasSpaceFolder}/Results/${fMRIName}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}.dtseries.nii"
                         wfFile="${WFDir}/${Subject}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}_${prepSuffix}.dtseries.nii"
-                        if [[ -f "$inputFile" ]] && [[ ! -f "$wfFile" || "$inputFile" -nt "$wfDoneFile" || "${inputFile%.dtseries.nii}_vn.dscalar.nii" -nt "$wfDoneFile" ]]
+                        if runSelected "$Subject" "$fMRIName" && [[ ! -f "$wfFile" || "$inputFile" -nt "$wfDoneFile" || "${inputFile%.dtseries.nii}_vn.dscalar.nii" -nt "$wfDoneFile" ]]
                         then
                             wfComplete=false
                             break 2
@@ -362,6 +454,10 @@ vaweight=$VAweightBool"
                     rm -rf "${WFDir}"
                     for Subject in "${Subjlist[@]}"
                     do
+                        if [[ "@$selectedSubjects@" != *"@$Subject@"* ]]
+                        then
+                            continue
+                        fi
                         mkdir -p "${WFDir}/${Subject}"
 
                         if [[ "$ConcatName" != "" ]] # multi_run data
@@ -374,22 +470,8 @@ vaweight=$VAweightBool"
                             then
                                 log_Warn "concatenated file not found for subject $Subject, skipping: '$concatFile'"
                             else
-                                # splitting is only correct if the runs are exactly what was concatenated, so at least check the total length
-                                concatTP=$(wb_command -file-information "$concatFile" -only-number-of-maps)
-                                sumTP=0
-                                for fMRIName in "${fMRINamesArray[@]}"
-                                do
-                                    origFile="${StudyFolder}/${Subject}/${AtlasSpaceFolder}/Results/${fMRIName}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}.dtseries.nii"
-                                    if [[ -f "$origFile" ]]
-                                    then
-                                        nTP=$(wb_command -file-information "$origFile" -only-number-of-maps)
-                                        sumTP=$((sumTP + nTP))
-                                    fi
-                                done
-                                if ((sumTP != concatTP))
-                                then
-                                    log_Err_Abort "subject $Subject: the existing runs in --fmri-names have $sumTP total timepoints, but '$concatFile' has $concatTP.  --fmri-names must list all of the concatenated runs, in the same order (see global/scripts/ExtractFromMRFIXConcat.sh for making a concatenated file from a subset of runs)"
-                                fi
+                                # splitting is only correct if the runs are exactly what was concatenated
+                                checkConcatLength "$Subject"
 
                                 if ((NumWishart > 0))
                                 then
@@ -419,7 +501,7 @@ vaweight=$VAweightBool"
                                 for fMRIName in "${fMRINamesArray[@]}"
                                 do
                                     origFile="${StudyFolder}/${Subject}/${AtlasSpaceFolder}/Results/${fMRIName}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}.dtseries.nii"
-                                    if [[ -f "$origFile" ]]
+                                    if runSelected "$Subject" "$fMRIName"
                                     then
                                         nTP=$(wb_command -file-information "$origFile" -only-number-of-maps)
                                         startIdx=$((cumTP + 1))
@@ -446,7 +528,7 @@ vaweight=$VAweightBool"
                                         fi
 
                                         cumTP=$endIdx
-                                    fi  # if [[ -f "$origFile" ]]
+                                    fi  # if runSelected
                                 done  # for fMRIName in "${fMRINamesArray[@]}"
                             fi  # if [[ -f "$concatFile" ]]
                         elif ((NumWishart == 0)) # single run data, scaling only
@@ -459,7 +541,7 @@ vaweight=$VAweightBool"
                             for fMRIName in "${fMRINamesArray[@]}"
                             do
                                 runBase="${StudyFolder}/${Subject}/${AtlasSpaceFolder}/Results/${fMRIName}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}"
-                                if [[ -f "${runBase}.dtseries.nii" ]]
+                                if runSelected "$Subject" "$fMRIName"
                                 then
                                     if ((VarNormBool)) && [[ ! -f "${runBase}_vn.dscalar.nii" ]]
                                     then
@@ -515,7 +597,7 @@ vaweight=$VAweightBool"
                             for fMRIName in "${fMRINamesArray[@]}"
                             do
                                 origFile="${StudyFolder}/${Subject}/${AtlasSpaceFolder}/Results/${fMRIName}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}.dtseries.nii"
-                                if [[ -f "$origFile" ]]
+                                if runSelected "$Subject" "$fMRIName"
                                 then
                                     runVN="${StudyFolder}/${Subject}/${AtlasSpaceFolder}/Results/${fMRIName}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}_vn.dscalar.nii"
                                     if [[ ! -f "$runVN" ]]
@@ -569,7 +651,7 @@ vaweight=$VAweightBool"
                                 for fMRIName in "${fMRINamesArray[@]}"
                                 do
                                     origFile="${StudyFolder}/${Subject}/${AtlasSpaceFolder}/Results/${fMRIName}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}.dtseries.nii"
-                                    if [[ -f "$origFile" ]]
+                                    if runSelected "$Subject" "$fMRIName"
                                     then
                                         nTP=$(wb_command -file-information "$origFile" -only-number-of-maps)
                                         startIdx=$((cumTP + 1))
@@ -592,7 +674,7 @@ vaweight=$VAweightBool"
                                         fi
 
                                         cumTP=$endIdx
-                                    fi  # if [[ -f "$origFile" ]]
+                                    fi  # if runSelected
                                 done  # for fMRIName in "${fMRINamesArray[@]}"
                             fi  # if ((${#demeanVNArray[@]} > 0))
                         fi  # if [[ "$ConcatName" != "" ]] / elif, else (single-run data)
@@ -775,10 +857,30 @@ vaweight=$VAweightBool"
             log_Msg "Running command: ${cmd[*]}"
             "${cmd[@]}"
 
+            #PostPROFUMO.m uses the runs that have PROFUMO outputs, so make sure they are the selected runs
+            for Subject in "${Subjlist[@]}"
+            do
+                if [[ "$ConcatName" != "" && ! -f "$(getRunFile "$Subject" "$ConcatName")" ]]
+                then
+                    continue # skipped by PostPROFUMO.m
+                fi
+                for fMRIName in "${fMRINamesArray[@]}"
+                do
+                    haveTCS=0
+                    if [[ -f "${RESULTS_PATH}/TimeCourses/sub-${Subject}_run-${fMRIName}.csv" ]]; then haveTCS=1; fi
+                    isSelected=0
+                    if runSelected "$Subject" "$fMRIName"; then isSelected=1; fi
+                    if ((haveTCS != isSelected))
+                    then
+                        log_Err_Abort "the PROFUMO results in '$PFM_PATH' don't match the current run selection for subject $Subject run $fMRIName (in results: $haveTCS, selected: $isSelected), rerun the RunPROFUMO step or use the same --profumo-config, --subject-list, and --fmri-names"
+                    fi
+                done
+            done
+
             log_Msg "Running PostPROFUMO step"
             "$HCPPIPEDIR"/PFM/scripts/PostPROFUMO.sh \
                 --study-folder="$StudyFolder" \
-                --subject-list="$SubjlistRaw" \
+                --subject-list="$selectedSubjects" \
                 --fmri-names="$fMRINames" \
                 --concat-name="$ConcatName" \
                 --proc-string="_Atlas${RegString}_${fMRIProcSTRING}" \
@@ -803,7 +905,7 @@ vaweight=$VAweightBool"
                 then
                     fMRINamesForSub=""
                     #if not found, let the conditional that checks for empty string print a message about skipping the subject
-                    if [[ -f "${StudyFolder}/${Subject}/${AtlasSpaceFolder}/Results/${ConcatName}/${ConcatName}_Atlas${RegString}_${fMRIProcSTRING}.dtseries.nii" ]]
+                    if [[ "@$selectedSubjects@" == *"@$Subject@"* && -f "${StudyFolder}/${Subject}/${AtlasSpaceFolder}/Results/${ConcatName}/${ConcatName}_Atlas${RegString}_${fMRIProcSTRING}.dtseries.nii" ]]
                     then
                         fMRINamesForSub="${ConcatName}"
                     fi
@@ -812,7 +914,7 @@ vaweight=$VAweightBool"
                     fMRINamesForSub=""
                     for fMRIName in "${fMRINamesArray[@]}"
                     do
-                        if [[ -f "${StudyFolder}/${Subject}/${AtlasSpaceFolder}/Results/${fMRIName}/${fMRIName}_Atlas${RegString}_${fMRIProcSTRING}.dtseries.nii" ]]
+                        if runSelected "$Subject" "$fMRIName"
                         then
                             if [[ "$fMRINamesForSub" != "" ]]
                             then
@@ -863,7 +965,7 @@ vaweight=$VAweightBool"
             log_Msg "Running GroupPFMs step"
             "$HCPPIPEDIR"/PFM/scripts/GroupPFMs.sh \
                 --study-folder="$StudyFolder" \
-                --subject-list="$SubjlistRaw" \
+                --subject-list="$selectedSubjects" \
                 --pfm-dimension="$PFMdim" \
                 --output-string="$OutputSTRING" \
                 --surf-reg-name="$RegName" \

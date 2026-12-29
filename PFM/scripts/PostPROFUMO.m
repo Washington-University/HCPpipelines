@@ -35,7 +35,7 @@ for s = 1:numel(Subjlist)
     fprintf('Processing subject %d/%d: %s\n', s, numel(Subjlist), Subjlist{s});
   
     %% Identify available fMRI runs for this subject
-    % Determine which fMRI runs exist for this subject
+    % Determine which fMRI runs exist for this subject and were used by PROFUMO (PFMPipeline.sh checks that these are the intended runs)
     % If ConcatName is specified, use concatenated version; otherwise check individual runs
     subfMRINames = {};
     if ~strcmp(ConcatName, '')
@@ -43,7 +43,7 @@ for s = 1:numel(Subjlist)
         if exist([StudyFolder '/' Subjlist{s} '/' AtlasSpaceFolder '/Results/' ConcatName '/' ConcatName fMRIProcSTRING '.dtseries.nii'],'file')
             c = 1;
             for r = 1:numel(fMRINames)
-                if exist([StudyFolder '/' Subjlist{s} '/' AtlasSpaceFolder '/Results/' fMRINames{r} '/' fMRINames{r} fMRIProcSTRING '.dtseries.nii'],'file')
+                if exist([StudyFolder '/' Subjlist{s} '/' AtlasSpaceFolder '/Results/' fMRINames{r} '/' fMRINames{r} fMRIProcSTRING '.dtseries.nii'],'file') && exist([PFMFolder '/Results.ppp/TimeCourses/sub-' Subjlist{s} '_run-' fMRINames{r} '.csv'],'file')
                     subfMRINames{c} = fMRINames{r};
                     c = c + 1;
                 end
@@ -53,7 +53,7 @@ for s = 1:numel(Subjlist)
         % Single-run data: check which runs exist
         c = 1;
         for r = 1:numel(fMRINames)
-            if exist([StudyFolder '/' Subjlist{s} '/' AtlasSpaceFolder '/Results/' fMRINames{r} '/' fMRINames{r} fMRIProcSTRING '.dtseries.nii'],'file')
+            if exist([StudyFolder '/' Subjlist{s} '/' AtlasSpaceFolder '/Results/' fMRINames{r} '/' fMRINames{r} fMRIProcSTRING '.dtseries.nii'],'file') && exist([PFMFolder '/Results.ppp/TimeCourses/sub-' Subjlist{s} '_run-' fMRINames{r} '.csv'],'file')
                 subfMRINames{c} = fMRINames{r};
                 c = c + 1;
             end
