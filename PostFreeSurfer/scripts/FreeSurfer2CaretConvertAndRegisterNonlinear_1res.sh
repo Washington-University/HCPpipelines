@@ -314,13 +314,14 @@ for STRING in ${STRINGII} ; do
   ${CARET7DIR}/wb_command -set-map-names "$Folder"/"$Subject".ArealDistortion${RegString1}."$Mesh".dscalar.nii -map 1 "${Subject}_ArealDistortion${RegString1}"
   ${CARET7DIR}/wb_command -cifti-palette "$Folder"/"$Subject".ArealDistortion${RegString1}."$Mesh".dscalar.nii MODE_USER_SCALE "$Folder"/"$Subject".ArealDistortion${RegString1}."$Mesh".dscalar.nii -pos-user 0 1 -neg-user 0 -1 -interpolate true -palette-name ROY-BIG-BL -disp-pos true -disp-neg true -disp-zero false
 
-
+  if [ "${RegName}" == "MSMSulc"] ; then
   for Map in aparc aparc.a2009s BA ; do
     if [ -e "$Folder"/"$Subject".L.${Map}."$Mesh".label.gii ] ; then
       ${CARET7DIR}/wb_command -cifti-create-label "$Folder"/"$Subject".${Map}${RegString1}."$Mesh".dlabel.nii -left-label "$Folder"/"$Subject".L.${Map}."$Mesh".label.gii -roi-left "$Folder"/"$Subject".L."$ROI"."$Mesh".shape.gii -right-label "$Folder"/"$Subject".R.${Map}."$Mesh".label.gii -roi-right "$Folder"/"$Subject".R."$ROI"."$Mesh".shape.gii
       ${CARET7DIR}/wb_command -set-map-names "$Folder"/"$Subject".${Map}${RegString1}."$Mesh".dlabel.nii -map 1 "$Subject"_${Map}${RegString1}
     fi
   done
+  fi
 done
 
 STRINGII=""
