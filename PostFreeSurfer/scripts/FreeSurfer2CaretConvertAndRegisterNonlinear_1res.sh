@@ -298,19 +298,19 @@ for STRING in ${STRINGII} ; do
   Mesh=`echo $STRING | cut -d "@" -f 2`
   ROI=`echo $STRING | cut -d "@" -f 3`
 
-  ${CARET7DIR}/wb_command -cifti-create-dense-scalar "$Folder"/"$Subject".sulc${RegString1}."$Mesh".dscalar.nii -left-metric "$Folder"/"$Subject".L.sulc."$Mesh".shape.gii -right-metric "$Folder"/"$Subject".R.sulc."$Mesh".shape.gii
+  ${CARET7DIR}/wb_command -cifti-create-dense-scalar "$Folder"/"$Subject".sulc${RegString1}."$Mesh".dscalar.nii -left-metric "$Folder"/"$Subject".L.sulc${RegString1}."$Mesh".shape.gii -right-metric "$Folder"/"$Subject".R.sulc${RegString1}."$Mesh".shape.gii
   ${CARET7DIR}/wb_command -set-map-names "$Folder"/"$Subject".sulc${RegString1}."$Mesh".dscalar.nii -map 1 "${Subject}_Sulc"
   ${CARET7DIR}/wb_command -cifti-palette "$Folder"/"$Subject".sulc${RegString1}."$Mesh".dscalar.nii MODE_AUTO_SCALE_PERCENTAGE "$Folder"/"$Subject".sulc${RegString1}."$Mesh".dscalar.nii -pos-percent 2 98 -palette-name Gray_Interp -disp-pos true -disp-neg true -disp-zero true
 
-  ${CARET7DIR}/wb_command -cifti-create-dense-scalar "$Folder"/"$Subject".curvature${RegString1}."$Mesh".dscalar.nii -left-metric "$Folder"/"$Subject".L.curvature."$Mesh".shape.gii -roi-left "$Folder"/"$Subject".L."$ROI"."$Mesh".shape.gii -right-metric "$Folder"/"$Subject".R.curvature."$Mesh".shape.gii -roi-right "$Folder"/"$Subject".R."$ROI"."$Mesh".shape.gii
+  ${CARET7DIR}/wb_command -cifti-create-dense-scalar "$Folder"/"$Subject".curvature${RegString1}."$Mesh".dscalar.nii -left-metric "$Folder"/"$Subject".L.curvature${RegString1}."$Mesh".shape.gii -roi-left "$Folder"/"$Subject".L."$ROI"."$Mesh".shape.gii -right-metric "$Folder"/"$Subject".R.curvature${RegString1}."$Mesh".shape.gii -roi-right "$Folder"/"$Subject".R."$ROI"."$Mesh".shape.gii
   ${CARET7DIR}/wb_command -set-map-names "$Folder"/"$Subject".curvature${RegString1}."$Mesh".dscalar.nii -map 1 "${Subject}_Curvature"
   ${CARET7DIR}/wb_command -cifti-palette "$Folder"/"$Subject".curvature${RegString1}."$Mesh".dscalar.nii MODE_AUTO_SCALE_PERCENTAGE "$Folder"/"$Subject".curvature${RegString1}."$Mesh".dscalar.nii -pos-percent 2 98 -palette-name Gray_Interp -disp-pos true -disp-neg true -disp-zero true
 
-  ${CARET7DIR}/wb_command -cifti-create-dense-scalar "$Folder"/"$Subject".thickness${RegString1}."$Mesh".dscalar.nii -left-metric "$Folder"/"$Subject".L.thickness."$Mesh".shape.gii -roi-left "$Folder"/"$Subject".L."$ROI"."$Mesh".shape.gii -right-metric "$Folder"/"$Subject".R.thickness."$Mesh".shape.gii -roi-right "$Folder"/"$Subject".R."$ROI"."$Mesh".shape.gii
+  ${CARET7DIR}/wb_command -cifti-create-dense-scalar "$Folder"/"$Subject".thickness${RegString1}."$Mesh".dscalar.nii -left-metric "$Folder"/"$Subject".L.thickness${RegString1}."$Mesh".shape.gii -roi-left "$Folder"/"$Subject".L."$ROI"."$Mesh".shape.gii -right-metric "$Folder"/"$Subject".R.thickness${RegString1}."$Mesh".shape.gii -roi-right "$Folder"/"$Subject".R."$ROI"."$Mesh".shape.gii
   ${CARET7DIR}/wb_command -set-map-names "$Folder"/"$Subject".thickness${RegString1}."$Mesh".dscalar.nii -map 1 "${Subject}_Thickness"
   ${CARET7DIR}/wb_command -cifti-palette "$Folder"/"$Subject".thickness${RegString1}."$Mesh".dscalar.nii MODE_AUTO_SCALE_PERCENTAGE "$Folder"/"$Subject".thickness${RegString1}."$Mesh".dscalar.nii -pos-percent 4 96 -interpolate true -palette-name videen_style -disp-pos true -disp-neg false -disp-zero false
 
-  ${CARET7DIR}/wb_command -cifti-create-dense-scalar "$Folder"/"$Subject".ArealDistortion${RegString1}."$Mesh".dscalar.nii -left-metric "$Folder"/"$Subject".L.ArealDistortion_FS."$Mesh".shape.gii -right-metric "$Folder"/"$Subject".R.ArealDistortion_FS."$Mesh".shape.gii
+  ${CARET7DIR}/wb_command -cifti-create-dense-scalar "$Folder"/"$Subject".ArealDistortion${RegString1}."$Mesh".dscalar.nii -left-metric "$Folder"/"$Subject".L.ArealDistortion${RegString1}."$Mesh".shape.gii -right-metric "$Folder"/"$Subject".R.ArealDistortion${RegString1}."$Mesh".shape.gii
   ${CARET7DIR}/wb_command -set-map-names "$Folder"/"$Subject".ArealDistortion${RegString1}."$Mesh".dscalar.nii -map 1 "${Subject}_ArealDistortion${RegString1}"
   ${CARET7DIR}/wb_command -cifti-palette "$Folder"/"$Subject".ArealDistortion${RegString1}."$Mesh".dscalar.nii MODE_USER_SCALE "$Folder"/"$Subject".ArealDistortion${RegString1}."$Mesh".dscalar.nii -pos-user 0 1 -neg-user 0 -1 -interpolate true -palette-name ROY-BIG-BL -disp-pos true -disp-neg true -disp-zero false
 
