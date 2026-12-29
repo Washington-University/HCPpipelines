@@ -404,7 +404,14 @@ vaweight=$VAweightBool"
                                 fi
 
                                 if ((VAweightBool)); then
-                                    makeVAgray "$Subject" "$clean_VN"
+                                    VAtemplate="$clean_VN"
+                                    if [[ ! -f "$VAtemplate" ]]
+                                    then
+                                        #the _vn file isn't required if only weighting by vertex area, so make another single-map file to use as the template
+                                        tempfiles_create "tmp_VAtemplate_XXXXXX.dscalar.nii" VAtemplate
+                                        wb_command -cifti-reduce "$concatFile" MEAN "$VAtemplate"
+                                    fi
+                                    makeVAgray "$Subject" "$VAtemplate"
                                 fi
 
                                 # Split back into individual runs and restore means
