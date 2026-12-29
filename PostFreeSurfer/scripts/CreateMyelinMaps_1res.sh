@@ -95,7 +95,7 @@ RegName="${39}"
 
 log_Msg "RegName: ${RegName}"
 
-If ["${RegName}" == "MSMSulc" ]; then
+if [ "${RegName}" == "MSMSulc" ]; then
   RegString=""
   RegString1=""
 else

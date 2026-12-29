@@ -81,7 +81,7 @@ InflateExtraScale="${23}"
 log_Msg "FreeSurfer2CaretConvertAndRegisterNonLinear_1res.sh: RegName: ${RegName}"
 
 #RegString is used for easy naming so all files can follow the same convention
-If ["${RegName}" == "MSMSulc" ]; then
+if [ "${RegName}" == "MSMSulc" ]; then
   RegString=""
   RegString1=""
 else
@@ -262,12 +262,15 @@ for Hemisphere in L R ; do
     done
     ${CARET7DIR}/wb_command -metric-resample "$AtlasSpaceFolder"/"$NativeFolder"/"$Subject"."$Hemisphere".ArealDistortion${RegString1}.native.shape.gii ${RegSphere} "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Subject"."$Hemisphere".sphere."$LowResMesh"k_fs_LR.surf.gii ADAP_BARY_AREA "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Subject"."$Hemisphere".ArealDistortion_FS."$LowResMesh"k_fs_LR.shape.gii -area-surfs "$T1wFolder"/"$NativeFolder"/"$Subject"."$Hemisphere".midthickness.native.surf.gii "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Subject"."$Hemisphere".midthickness${RegString1}."$LowResMesh"k_fs_LR.surf.gii
     ${CARET7DIR}/wb_command -metric-resample "$AtlasSpaceFolder"/"$NativeFolder"/"$Subject"."$Hemisphere".sulc.native.shape.gii ${RegSphere} "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Subject"."$Hemisphere".sphere."$LowResMesh"k_fs_LR.surf.gii ADAP_BARY_AREA "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Subject"."$Hemisphere".sulc${RegString1}."$LowResMesh"k_fs_LR.shape.gii -area-surfs "$T1wFolder"/"$NativeFolder"/"$Subject"."$Hemisphere".midthickness.native.surf.gii "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Subject"."$Hemisphere".midthickness${RegString1}."$LowResMesh"k_fs_LR.surf.gii
-
-    for Map in aparc aparc.a2009s BA ; do
-      if [ -e "$FreeSurferFolder"/label/"$hemisphere"h."$Map".annot ] ; then
-        ${CARET7DIR}/wb_command -label-resample "$AtlasSpaceFolder"/"$NativeFolder"/"$Subject"."$Hemisphere"."$Map".native.label.gii ${RegSphere} "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Subject"."$Hemisphere".sphere."$LowResMesh"k_fs_LR.surf.gii BARYCENTRIC "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Subject"."$Hemisphere"."$Map"${RegString1}."$LowResMesh"k_fs_LR.label.gii -largest
-      fi
-    done
+    ##These are MSMSulc special.
+    if [ "${RegName}" == "MSMSulc" ] ; then
+      for Map in aparc aparc.a2009s BA ; do
+        if [ -e "$FreeSurferFolder"/label/"$hemisphere"h."$Map".annot ] ; then
+          ${CARET7DIR}/wb_command -label-resample "$AtlasSpaceFolder"/"$NativeFolder"/"$Subject"."$Hemisphere"."$Map".native.label.gii ${RegSphere} "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Subject"."$Hemisphere".sphere."$LowResMesh"k_fs_LR.surf.gii BARYCENTRIC "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Subject"."$Hemisphere"."$Map"${RegString1}."$LowResMesh"k_fs_LR.label.gii -largest
+        fi
+      done    
+    fi
+    
 
     #Create downsampled fs_LR spec file in structural space.
     for Surface in white midthickness pial ; do
