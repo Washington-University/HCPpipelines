@@ -114,8 +114,8 @@ for GrayordinatesResolution in ${GrayordinatesResolutions//@/ } ; do
 done
 
 verbose_echo " --> Generating DTI set of warped outputs"
-${FSLDIR}/bin/vecreg --interp=spline -i "${Diffusion}/data_tensor.nii.gz" --premat="${Output}/xfms/acpc2MMORFLinear.mat" -w "${Output}/xfms/mov_to_ref_mm_warp" -r "${Reference}" -o "${Output}/Diffusion/data_tensor.nii.gz" 
-${FSLDIR}/bin/fslmaths "${Output}/Diffusion/data_tensor.nii.gz" -tensor_decomp "${Output}/Diffusion/data"
+${FSLDIR}/bin/vecreg --interp=spline -i "${Diffusion}/dti_tensor.nii.gz" --premat="${Output}/xfms/acpc2MMORFLinear.mat" -w "${Output}/xfms/mov_to_ref_mm_warp" -r "${Reference}" -o "${Output}/Diffusion/dti_tensor.nii.gz" 
+${FSLDIR}/bin/fslmaths "${Output}/Diffusion/dti_tensor.nii.gz" -tensor_decomp "${Output}/Diffusion/data"
 rm -f "${Output}/Diffusion/data.nii.gz"
 
 # T2w set of warped outputs (brain/whole-head + restored/orig)
