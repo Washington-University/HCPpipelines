@@ -77,29 +77,27 @@ log_Msg "HighResMesh: ${HighResMesh}"
 LowResMeshes="${9}"
 log_Msg "LowResMeshes: ${LowResMeshes}"
 
-DiffusionMesh="${10}"
-log_Msg "DiffusionMesh: ${DiffusionMesh}"
 
-AtlasTransform="${11}"
+AtlasTransform="${10}"
 log_Msg "AtlasTransform: ${AtlasTransform}"
 
-InverseAtlasTransform="${12}"
+InverseAtlasTransform="${11}"
 log_Msg "InverseAtlasTransform: ${InverseAtlasTransform}"
 
-AtlasSpaceT1wImage="${13}"
+AtlasSpaceT1wImage="${12}"
 log_Msg "AtlasSpaceT1wImage: ${AtlasSpaceT1wImage}"
 
-AtlasSpaceT2wImage="${14}"
+AtlasSpaceT2wImage="${13}"
 log_Msg "AtlasSpaceT2wImage: ${AtlasSpaceT2wImage}"
 
 
-RegName="${15}"
-log_Msg "RegName: ${RegName}"
+RegNames="${14}"
+log_Msg "RegNames: ${RegNames}"
 
-RegNameOrig="${16}"
+RegNameOrig="${15}"
 log_Msg "RegNameOrig: ${RegNameOrig}"
 
-InflateExtraScale="${17}"
+InflateExtraScale="${16}"
 log_Msg "InflateExtraScale: ${InflateExtraScale}"
 
 
@@ -109,7 +107,8 @@ MNINonLinearFolder="$StudyFolder"/"$Session"/"MNINonLinear"
 LowResMeshes=${LowResMeshes//@/ }
 log_Msg "LowResMeshes: ${LowResMeshes}"
 
-LowResMeshes="${LowResMeshes} ${DiffusionMesh}"
+RegNames=${RegNames//@/ }
+log_Msg "RegNames: ${RegNames}"
 
 
 if [ ! -e "$AtlasSpaceFolder"/"$NativeFolder" ] ; then
@@ -134,190 +133,6 @@ if [ ! -e "$AtlasSpaceFolder"/Results ] ; then
     mkdir "$AtlasSpaceFolder"/Results
 fi
 
-if [[ ! -d "${MNINonLinearFolder}/fsaverage_LR"$DiffusionMesh"k" ]]; then
-    mkdir -p "${MNINonLinearFolder}/fsaverage_LR"$DiffusionMesh"k"
-fi
-
-
-if [ "${T2wImage}" != "NONE" ]; then
-    ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/"$NativeFolder"/"$Session".native.wb.spec INVALID "$AtlasSpaceFolder"/"$AtlasSpaceT2wImage".nii.gz
-fi
-${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/"$NativeFolder"/"$Session".native.wb.spec INVALID "$AtlasSpaceFolder"/"$AtlasSpaceT1wImage".nii.gz
-
-if [ "${T2wImage}" != "NONE" ]; then
-    ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"."$HighResMesh"k_fs_LR.wb.spec INVALID "$AtlasSpaceFolder"/"$AtlasSpaceT2wImage".nii.gz
-fi
-${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"."$HighResMesh"k_fs_LR.wb.spec INVALID "$AtlasSpaceFolder"/"$AtlasSpaceT1wImage".nii.gz
-
-if [ "${T2wImage}" != "NONE" ]; then
-    ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"."$RegName"."$HighResMesh"k_fs_LR.wb.spec INVALID "$AtlasSpaceFolder"/"$AtlasSpaceT2wImage".nii.gz
-fi
-${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"."$RegName"."$HighResMesh"k_fs_LR.wb.spec INVALID "$AtlasSpaceFolder"/"$AtlasSpaceT1wImage".nii.gz
-
-for LowResMesh in ${LowResMeshes} ; do
-    if [ "${T2wImage}" != "NONE" ]; then
-        ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"."$LowResMesh"k_fs_LR.wb.spec INVALID "$AtlasSpaceFolder"/"$AtlasSpaceT2wImage".nii.gz
-    fi
-    ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"."$LowResMesh"k_fs_LR.wb.spec INVALID "$AtlasSpaceFolder"/"$AtlasSpaceT1wImage".nii.gz
-
-    if [ "${T2wImage}" != "NONE" ]; then
-        ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"."$RegName"."$LowResMesh"k_fs_LR.wb.spec INVALID "$AtlasSpaceFolder"/"$AtlasSpaceT2wImage".nii.gz
-    fi
-    ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"."$RegName"."$LowResMesh"k_fs_LR.wb.spec INVALID "$AtlasSpaceFolder"/"$AtlasSpaceT1wImage".nii.gz
-done
-
-
-
-# -----------------------------
-# Function: add a file to a spec
-# -----------------------------
-add_to_spec() {
-    local Spec="$1"
-    local Path="$2"
-
-    [[ -f "$Path" ]] || echo "Warning: file not found $Path"
-    ${CARET7DIR}/wb_command -add-to-spec-file "$Spec" INVALID "$Path"
-}
-
-#Loop through left and right hemispheres
-for Hemisphere in L R ; do
-    #Set a bunch of different ways of saying left and right
-    if [ $Hemisphere = "L" ] ; then
-        hemisphere="l"
-        Structure="CORTEX_LEFT"
-    elif [ $Hemisphere = "R" ] ; then
-        hemisphere="r"
-        Structure="CORTEX_RIGHT"
-    fi
-
-    #native Mesh Processing
-    #Convert and volumetrically register white and pial surfaces makign linear and nonlinear copies, add each to the appropriate spec file
-    Types="ANATOMICAL@GRAY_WHITE ANATOMICAL@PIAL"
-    i=1
-    for Surface in white pial ; do
-        Type=$(echo "$Types" | cut -d " " -f $i)
-        Secondary=$(echo "$Type" | cut -d "@" -f 2)
-        Type=$(echo "$Type" | cut -d "@" -f 1)
-        if [ ! $Secondary = $Type ] ; then
-            Secondary=$(echo " -surface-secondary-type ""$Secondary")
-        else
-            Secondary=""
-        fi
-
-
-        ${CARET7DIR}/wb_command -surface-apply-warpfield "$T1wFolder"/"$NativeFolder"/"$Session"."$Hemisphere"."$Surface".native.surf.gii "$InverseAtlasTransform".nii.gz "$AtlasSpaceFolder"/"$NativeFolder"/"$Session"."$Hemisphere"."$Surface".native.surf.gii -fnirt "$AtlasTransform".nii.gz
-        ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/"$NativeFolder"/"$Session".native.wb.spec $Structure "$AtlasSpaceFolder"/"$NativeFolder"/"$Session"."$Hemisphere"."$Surface".native.surf.gii
-        i=$(( i+1 ))
-    done
-
-        #Create midthickness by averaging white and pial surfaces and use it to make inflated surfacess
-    for Folder in "$AtlasSpaceFolder" ; do
-        ${CARET7DIR}/wb_command -surface-average "$Folder"/"$NativeFolder"/"$Session"."$Hemisphere".midthickness.native.surf.gii -surf "$Folder"/"$NativeFolder"/"$Session"."$Hemisphere".white.native.surf.gii -surf "$Folder"/"$NativeFolder"/"$Session"."$Hemisphere".pial.native.surf.gii
-        ${CARET7DIR}/wb_command -set-structure "$Folder"/"$NativeFolder"/"$Session"."$Hemisphere".midthickness.native.surf.gii ${Structure} -surface-type ANATOMICAL -surface-secondary-type MIDTHICKNESS
-        ${CARET7DIR}/wb_command -add-to-spec-file "$Folder"/"$NativeFolder"/"$Session".native.wb.spec $Structure "$Folder"/"$NativeFolder"/"$Session"."$Hemisphere".midthickness.native.surf.gii
-
-        #get number of vertices from native file
-        NativeVerts=$(${CARET7DIR}/wb_command -file-information "$Folder"/"$NativeFolder"/"$Session"."$Hemisphere".midthickness.native.surf.gii | grep 'Number of Vertices:' | cut -f2 -d: | tr -d '[:space:]')
-
-        #HCP fsaverage_LR32k used -iterations-scale 0.75. Compute new param value for native mesh density
-        NativeInflationScale=$(echo "scale=4; $InflateExtraScale * 0.75 * $NativeVerts / 32492" | bc -l)
-
-        ${CARET7DIR}/wb_command -surface-generate-inflated "$Folder"/"$NativeFolder"/"$Session"."$Hemisphere".midthickness.native.surf.gii "$Folder"/"$NativeFolder"/"$Session"."$Hemisphere".inflated.native.surf.gii "$Folder"/"$NativeFolder"/"$Session"."$Hemisphere".very_inflated.native.surf.gii -iterations-scale $NativeInflationScale
-        ${CARET7DIR}/wb_command -add-to-spec-file "$Folder"/"$NativeFolder"/"$Session".native.wb.spec $Structure "$Folder"/"$NativeFolder"/"$Session"."$Hemisphere".inflated.native.surf.gii
-        ${CARET7DIR}/wb_command -add-to-spec-file "$Folder"/"$NativeFolder"/"$Session".native.wb.spec $Structure "$Folder"/"$NativeFolder"/"$Session"."$Hemisphere".very_inflated.native.surf.gii
-    done
-
-
-
-    CurrentSphere="${MNINonLinearFolder}/${NativeFolder}/${Session}.${Hemisphere}.sphere.${RegNameOrig}.native.surf.gii"
-
-    NewSphere="${HCPPIPEDIR}/global/templates/standard_mesh_atlases/${Hemisphere}.sphere.${HighResMesh}k_fs_LR.surf.gii"
-
-    ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder/fsaverage_LR"$HighResMesh"k/"$Session"."$HighResMesh"k_fs_LR.wb.spec" $Structure "${MNINonLinearFolder}/${Session}.${Hemisphere}.sphere."$HighResMesh"k_fs_LR.surf.gii"
-    ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder/fsaverage_LR"$HighResMesh"k/"$Session"."$HighResMesh"k_fs_LR.wb.spec" $Structure "${MNINonLinearFolder}/${Session}.${Hemisphere}.flat."$HighResMesh"k_fs_LR.surf.gii"
-
-    ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder/fsaverage_LR"$HighResMesh"k/"$Session"."$RegName"."$HighResMesh"k_fs_LR.wb.spec" $Structure "${MNINonLinearFolder}/${Session}.${Hemisphere}.sphere."$HighResMesh"k_fs_LR.surf.gii"
-    ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder/fsaverage_LR"$HighResMesh"k/"$Session"."$RegName"."$HighResMesh"k_fs_LR.wb.spec" $Structure "${MNINonLinearFolder}/${Session}.${Hemisphere}.flat."$HighResMesh"k_fs_LR.surf.gii"
-
-
-    #Populate Highres fs_LR spec file.  Deform surfaces and other data according to native to folding-based registration selected above.  Regenerate inflated surfaces.
-    for Surface in white midthickness pial ; do
-        ${CARET7DIR}/wb_command -surface-resample "$AtlasSpaceFolder"/"$NativeFolder"/"$Session"."$Hemisphere"."$Surface".native.surf.gii ${CurrentSphere} ${NewSphere} BARYCENTRIC "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"."$Hemisphere"."$Surface"."$HighResMesh"k_fs_LR.surf.gii
-        ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"."$HighResMesh"k_fs_LR.wb.spec $Structure "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"."$Hemisphere"."$Surface"."$HighResMesh"k_fs_LR.surf.gii
-    done
-
-    #HCP fsaverage_LR32k used -iterations-scale 0.75. Compute new param value for high res mesh density
-    HighResInflationScale=$(echo "scale=4; $InflateExtraScale * 0.75 * $HighResMesh / 32" | bc -l)
-
-    ${CARET7DIR}/wb_command -surface-generate-inflated "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"."$Hemisphere".midthickness."$HighResMesh"k_fs_LR.surf.gii "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"."$Hemisphere".inflated."$HighResMesh"k_fs_LR.surf.gii "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"."$Hemisphere".very_inflated."$HighResMesh"k_fs_LR.surf.gii -iterations-scale $HighResInflationScale
-    ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"."$HighResMesh"k_fs_LR.wb.spec $Structure "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"."$Hemisphere".inflated."$HighResMesh"k_fs_LR.surf.gii
-    ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"."$HighResMesh"k_fs_LR.wb.spec $Structure "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"."$Hemisphere".very_inflated."$HighResMesh"k_fs_LR.surf.gii
-
-    CurrentSphere="${MNINonLinearFolder}/${NativeFolder}/${Session}.${Hemisphere}.sphere.${RegName}.native.surf.gii"
-
-    #Populate Highres fs_LR spec file.  Deform surfaces and other data according to native to folding-based registration selected above.  Regenerate inflated surfaces.
-    for Surface in white midthickness pial ; do
-        ${CARET7DIR}/wb_command -surface-resample "$AtlasSpaceFolder"/"$NativeFolder"/"$Session"."$Hemisphere"."$Surface".native.surf.gii ${CurrentSphere} ${NewSphere} BARYCENTRIC "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"."$Hemisphere"."$Surface"_${RegName}."$HighResMesh"k_fs_LR.surf.gii
-        ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"."$RegName"."$HighResMesh"k_fs_LR.wb.spec $Structure "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"."$Hemisphere"."$Surface"_${RegName}."$HighResMesh"k_fs_LR.surf.gii
-    done
-
-    #HCP fsaverage_LR32k used -iterations-scale 0.75. Compute new param value for high res mesh density
-    HighResInflationScale=$(echo "scale=4; $InflateExtraScale * 0.75 * $HighResMesh / 32" | bc -l)
-
-    ${CARET7DIR}/wb_command -surface-generate-inflated "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"."$Hemisphere".midthickness_${RegName}."$HighResMesh"k_fs_LR.surf.gii "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"."$Hemisphere".inflated_${RegName}."$HighResMesh"k_fs_LR.surf.gii "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"."$Hemisphere".very_inflated_${RegName}."$HighResMesh"k_fs_LR.surf.gii -iterations-scale $HighResInflationScale
-    ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"."$RegName"."$HighResMesh"k_fs_LR.wb.spec $Structure "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"."$Hemisphere".inflated_${RegName}."$HighResMesh"k_fs_LR.surf.gii
-    ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"."$RegName"."$HighResMesh"k_fs_LR.wb.spec $Structure "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"."$Hemisphere".very_inflated_${RegName}."$HighResMesh"k_fs_LR.surf.gii
-    for LowResMesh in ${LowResMeshes} ; do
-        #Create downsampled fs_LR spec file in structural space.
-
-
-        LowResMeshTemp="${LowResMesh}k"
-        CurrentSphere="${MNINonLinearFolder}/${NativeFolder}/${Session}.${Hemisphere}.sphere.${RegNameOrig}.native.surf.gii"
-        NewSphere="${HCPPIPEDIR}/global/templates/standard_mesh_atlases/${Hemisphere}.sphere.${LowResMeshTemp}_fs_LR.surf.gii"
-        if [ "$LowResMesh" == "$DiffusionMesh" ]; then
-            cp "$NewSphere" "${MNINonLinearFolder}/fsaverage_LR"$LowResMesh"k/${Session}.${Hemisphere}.sphere."$LowResMesh"k_fs_LR.surf.gii"
-            cp "${HCPPIPEDIR}/global/templates/standard_mesh_atlases/${Hemisphere}.atlasroi."$LowResMesh"k_fs_LR.shape.gii" "${MNINonLinearFolder}/fsaverage_LR"$LowResMesh"k/${Session}.${Hemisphere}.atlasroi."$LowResMesh"k_fs_LR.shape.gii"
-            cp "${HCPPIPEDIR}/global/templates/standard_mesh_atlases/colin.cerebral.${Hemisphere}.flat."$LowResMesh"k_fs_LR.surf.gii" "${MNINonLinearFolder}/fsaverage_LR"$LowResMesh"k/${Session}.${Hemisphere}.flat."$LowResMesh"k_fs_LR.surf.gii"
-        fi
-
-        ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder/fsaverage_LR"$LowResMesh"k/"$Session"."$LowResMesh"k_fs_LR.wb.spec" $Structure "${MNINonLinearFolder}/fsaverage_LR"$LowResMesh"k/${Session}.${Hemisphere}.sphere."$LowResMesh"k_fs_LR.surf.gii"
-        ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder/fsaverage_LR"$LowResMesh"k/"$Session"."$LowResMesh"k_fs_LR.wb.spec" $Structure "${MNINonLinearFolder}/fsaverage_LR"$LowResMesh"k/${Session}.${Hemisphere}.flat."$LowResMesh"k_fs_LR.surf.gii"
-
-        ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder/fsaverage_LR"$LowResMesh"k/"$Session"."$RegName"."$LowResMesh"k_fs_LR.wb.spec" $Structure "${MNINonLinearFolder}/fsaverage_LR"$LowResMesh"k/${Session}.${Hemisphere}.sphere."$LowResMesh"k_fs_LR.surf.gii"
-        ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder/fsaverage_LR"$LowResMesh"k/"$Session"."$RegName"."$LowResMesh"k_fs_LR.wb.spec" $Structure "${MNINonLinearFolder}/fsaverage_LR"$LowResMesh"k/${Session}.${Hemisphere}.flat."$LowResMesh"k_fs_LR.surf.gii"
-
-
-        for Surface in white midthickness pial ; do
-            ${CARET7DIR}/wb_command -surface-resample "$AtlasSpaceFolder"/"$NativeFolder"/"$Session"."$Hemisphere"."$Surface".native.surf.gii ${CurrentSphere} ${NewSphere} BARYCENTRIC "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"."$Hemisphere"."$Surface"."$LowResMesh"k_fs_LR.surf.gii
-            ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"."$LowResMesh"k_fs_LR.wb.spec $Structure "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"."$Hemisphere"."$Surface"."$LowResMesh"k_fs_LR.surf.gii
-        done
-
-        #HCP fsaverage_LR32k used -iterations-scale 0.75. Recalculate in case using a different mesh
-        LowResInflationScale=$(echo "scale=4; $InflateExtraScale * 0.75 * $LowResMesh / 32" | bc -l)
-
-        ${CARET7DIR}/wb_command -surface-generate-inflated "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"."$Hemisphere".midthickness."$LowResMesh"k_fs_LR.surf.gii "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"."$Hemisphere".inflated."$LowResMesh"k_fs_LR.surf.gii "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"."$Hemisphere".very_inflated."$LowResMesh"k_fs_LR.surf.gii -iterations-scale $LowResInflationScale
-        ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"."$LowResMesh"k_fs_LR.wb.spec $Structure "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"."$Hemisphere".inflated."$LowResMesh"k_fs_LR.surf.gii
-        ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"."$LowResMesh"k_fs_LR.wb.spec $Structure "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"."$Hemisphere".very_inflated."$LowResMesh"k_fs_LR.surf.gii
-
-        CurrentSphere="${MNINonLinearFolder}/${NativeFolder}/${Session}.${Hemisphere}.sphere.${RegName}.native.surf.gii"
-
-
-    #Populate Highres fs_LR spec file.  Deform surfaces and other data according to native to folding-based registration selected above.  Regenerate inflated surfaces.
-        for Surface in white midthickness pial ; do
-            ${CARET7DIR}/wb_command -surface-resample "$AtlasSpaceFolder"/"$NativeFolder"/"$Session"."$Hemisphere"."$Surface".native.surf.gii ${CurrentSphere} ${NewSphere} BARYCENTRIC "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"."$Hemisphere"."$Surface"_"$RegName"."$LowResMesh"k_fs_LR.surf.gii
-            ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"."$RegName"."$LowResMesh"k_fs_LR.wb.spec $Structure "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"."$Hemisphere"."$Surface"_"$RegName"."$LowResMesh"k_fs_LR.surf.gii
-        done
-
-    #HCP fsaverage_LR32k used -iterations-scale 0.75. Compute new param value for high res mesh density
-        LowResInflationScale=$(echo "scale=4; $InflateExtraScale * 0.75 * $LowResMesh / 32" | bc -l)
-
-        ${CARET7DIR}/wb_command -surface-generate-inflated "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"."$Hemisphere".midthickness_"$RegName"."$LowResMesh"k_fs_LR.surf.gii "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"."$Hemisphere".inflated_"$RegName"."$LowResMesh"k_fs_LR.surf.gii "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"."$Hemisphere".very_inflated_"$RegName"."$LowResMesh"k_fs_LR.surf.gii -iterations-scale $LowResInflationScale
-        ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"."$RegName"."$LowResMesh"k_fs_LR.wb.spec $Structure "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"."$Hemisphere".inflated_"$RegName"."$LowResMesh"k_fs_LR.surf.gii
-        ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"."$RegName"."$LowResMesh"k_fs_LR.wb.spec $Structure "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"."$Hemisphere".very_inflated_"$RegName"."$LowResMesh"k_fs_LR.surf.gii
-    done
-done
-
-
 LabelStems=(
     aparc.a2009s
     aparc
@@ -332,85 +147,6 @@ ScalarStems=(
     thickness
     MRcorrThickness
 )
-# -----------------------------
-# Function: resample CIFTI to mesh if missing
-# -----------------------------
-resample_cifti_to_mesh() {
-    local InCifti="$1"
-    local Mesh="$2"
-    local MeshFolder="$3"
-    local RegName="$4"  # optional registration name
-
-    local Base
-    Base=$(basename "$InCifti")
-    local OutCifti
-
-    if [[ ! -d "${MNINonLinearFolder}/${MeshFolder}" && "$MeshFolder" != "fsaverage_LR${HighResMesh}k" ]]; then
-        mkdir -p "${MNINonLinearFolder}/${MeshFolder}"
-    fi
-
-    # Default output name
-    OutCifti="${MNINonLinearFolder}/${MeshFolder}/${Base/.native./.${Mesh}_fs_LR.}"
-
-    # If RegName exists, change output name
-    if [[ -n "$RegName" ]]; then
-        OutCifti="${MNINonLinearFolder}/${MeshFolder}/${Base/.native./_${RegName}.${Mesh}_fs_LR.}"
-    fi
-
-    if [[ "$MeshFolder" == "fsaverage_LR${HighResMesh}k" ]]; then
-        OutCifti="${MNINonLinearFolder}/${Base/.native./.${Mesh}_fs_LR.}"
-        if [[ -n "$RegName" ]]; then
-            OutCifti="${MNINonLinearFolder}/${Base/.native./_${RegName}.${Mesh}_fs_LR.}"
-        fi
-    fi
-
-    echo "Resampling CIFTI to ${Mesh} mesh:"
-    echo "  IN : $InCifti"
-    echo "  OUT: $OutCifti"
-
-    # --- Native geometry ---
-    local L_SPHERE_NATIVE="${MNINonLinearFolder}/${NativeFolder}/${Session}.L.sphere.${RegNameOrig}.native.surf.gii"
-    local R_SPHERE_NATIVE="${MNINonLinearFolder}/${NativeFolder}/${Session}.R.sphere.${RegNameOrig}.native.surf.gii"
-
-    # If RegName is provided, replace native spheres with registered spheres
-    if [[ -n "$RegName" ]]; then
-        L_SPHERE_NATIVE="${MNINonLinearFolder}/${NativeFolder}/${Session}.L.sphere.${RegName}.native.surf.gii"
-        R_SPHERE_NATIVE="${MNINonLinearFolder}/${NativeFolder}/${Session}.R.sphere.${RegName}.native.surf.gii"
-    fi
-
-    local LeftMidthickNative="${AtlasSpaceFolder}/${NativeFolder}/${Session}.L.midthickness.native.surf.gii"
-    local RightMidthickNative="${AtlasSpaceFolder}/${NativeFolder}/${Session}.R.midthickness.native.surf.gii"
-
-    # --- Output geometry ---
-    local L_SPHERE_OUT
-    local R_SPHERE_OUT
-    L_SPHERE_OUT="${HCPPIPEDIR}/global/templates/standard_mesh_atlases/L.sphere.${Mesh}_fs_LR.surf.gii"
-    R_SPHERE_OUT="${HCPPIPEDIR}/global/templates/standard_mesh_atlases/R.sphere.${Mesh}_fs_LR.surf.gii"
-
-    local LeftMidthickStandard="${AtlasSpaceFolder}/${MeshFolder}/${Session}.L.midthickness.${Mesh}_fs_LR.surf.gii"
-    local RightMidthickStandard="${AtlasSpaceFolder}/${MeshFolder}/${Session}.R.midthickness.${Mesh}_fs_LR.surf.gii"
-
-    if [[ -n "$RegName" ]]; then
-        LeftMidthickStandard="${AtlasSpaceFolder}/${MeshFolder}/${Session}.L.midthickness_${RegName}.${Mesh}_fs_LR.surf.gii"
-        RightMidthickStandard="${AtlasSpaceFolder}/${MeshFolder}/${Session}.R.midthickness_${RegName}.${Mesh}_fs_LR.surf.gii"
-    fi
-
-    local GREYORD
-    GREYORD="${HCPPIPEDIR}/global/templates/surface-only_cifti/CortexOnly.${Mesh}_fs_LR.dscalar.nii"
-
-    ${CARET7DIR}/wb_command -cifti-resample \
-        "$InCifti" COLUMN \
-        "$GREYORD" COLUMN \
-        ADAP_BARY_AREA CUBIC "$OutCifti" \
-        -left-spheres "$L_SPHERE_NATIVE" "$L_SPHERE_OUT" \
-        -left-area-surfs "$LeftMidthickNative" "$LeftMidthickStandard" \
-        -right-spheres "$R_SPHERE_NATIVE" "$R_SPHERE_OUT" \
-        -right-area-surfs "$RightMidthickNative" "$RightMidthickStandard"
-}
-
-
-
-
 
 # -----------------------------
 # Helper: process a mesh folder (dlabel + dscalar + optional Myelin)
@@ -424,81 +160,34 @@ process_mesh_folder() {
     local Spec
     local File
     local Path
-    Spec="${AtlasSpaceFolder}/${MeshFolder}/${Session}${Prefix}.wb.spec"
+    Spec="${AtlasSpaceFolder}/${MeshFolder}/${Session}${RegString}${Prefix}.wb.spec"
 
     # --- dlabel files ---
     for Stem in "${LabelStems[@]}"; do
-        if [[ "$MeshFolder" == "$NativeFolder" ]]; then
-            File="${Session}.${Stem}${Prefix}.dlabel.nii"
-            Path="${MNINonLinearFolder}/${MeshFolder}/${File}"
-        else
-            # LowResMesh: resample from native if missing
-            local InCifti="${MNINonLinearFolder}/${NativeFolder}/${Session}.${Stem}.native.dlabel.nii"
-            File="${Session}.${Stem}.${Mesh}_fs_LR.dlabel.nii"
-            Path="${MNINonLinearFolder}/${MeshFolder}/${File}"
-            if [[ "$MeshFolder" == "fsaverage_LR${HighResMesh}k" ]]; then
-                Path="${MNINonLinearFolder}/${File}"
-            fi
-            if [[ "$MeshFolder" == "fsaverage_LR${DiffusionMesh}k" ]]; then
-                resample_cifti_to_mesh "$InCifti" "$Mesh" "$MeshFolder" ""
-            fi
+        File="${Session}.${Stem}${RegString1}${Prefix}.dlabel.nii"
+        Path="${MNINonLinearFolder}/${MeshFolder}/${File}"
+        if [[ "$MeshFolder" == "fsaverage_LR${HighResMesh}k" ]]; then
+            Path="${MNINonLinearFolder}/${File}"
         fi
         add_to_spec "$Spec" "$Path"
     done
 
     # --- dscalar files ---
     for Stem in "${ScalarStems[@]}"; do
-        if [[ "$MeshFolder" == "$NativeFolder" ]]; then
-            File="${Session}.${Stem}${Prefix}.dscalar.nii"
-            Path="${MNINonLinearFolder}/${MeshFolder}/${File}"
-        else
-            # LowResMesh: resample from native if missing
-            local InCifti="${MNINonLinearFolder}/${NativeFolder}/${Session}.${Stem}.native.dscalar.nii"
-            if [[ ! -f "${InCifti}" ]]; then
-                echo "Missing: ${InCifti}, skipping..."
-                continue
-            fi
-            File="${Session}.${Stem}.${Mesh}_fs_LR.dscalar.nii"
-            Path="${MNINonLinearFolder}/${MeshFolder}/${File}"
-            if [[ "$MeshFolder" == "fsaverage_LR${HighResMesh}k" ]]; then
-                Path="${MNINonLinearFolder}/${File}"
-            fi
-            if [[ "$MeshFolder" == "fsaverage_LR${DiffusionMesh}k" ]]; then
-                resample_cifti_to_mesh "$InCifti" "$Mesh" "$MeshFolder" ""
-            fi
+        File="${Session}.${Stem}${RegString1}${Prefix}.dscalar.nii"
+        Path="${MNINonLinearFolder}/${MeshFolder}/${File}"
+        if [[ "$MeshFolder" == "fsaverage_LR${HighResMesh}k" ]]; then
+            Path="${MNINonLinearFolder}/${File}"
         fi
         add_to_spec "$Spec" "$Path"
     done
 
-    Spec="${AtlasSpaceFolder}/${MeshFolder}/${Session}.${RegName}${Prefix}.wb.spec"
-
-    for Stem in "${ScalarStems[@]}"; do
-        if [[ "$MeshFolder" == "$NativeFolder" ]]; then
-            continue
-        else
-            # LowResMesh: resample from native if missing
-            local InCifti="${MNINonLinearFolder}/${NativeFolder}/${Session}.${Stem}.native.dscalar.nii"
-            if [[ ! -f "${InCifti}" ]]; then
-                echo "Missing: ${InCifti}, skipping..."
-                continue
-            fi
-            File="${Session}.${Stem}_${RegName}.${Mesh}_fs_LR.dscalar.nii"
-            Path="${MNINonLinearFolder}/${MeshFolder}/${File}"
-            if [[ "$MeshFolder" == "fsaverage_LR${HighResMesh}k" ]]; then
-                Path="${MNINonLinearFolder}/${File}"
-            fi
-            if [[ "$MeshFolder" == "fsaverage_LR${DiffusionMesh}k" ]]; then
-                resample_cifti_to_mesh "$InCifti" "$Mesh" "$MeshFolder" "$RegName"
-            fi
-        fi
-        add_to_spec "$Spec" "$Path"
-    done
 
     Spec="${AtlasSpaceFolder}/${MeshFolder}/${Session}${Prefix}.wb.spec"
 
     # --- Myelin maps for native only ---
     if [[ "$IncludeMyelin" == "yes" ]]; then
-        for Map in "MyelinMap_BC_${RegName}" "SmoothedMyelinMap_BC_${RegName}"; do
+        for Map in "MyelinMap_BC${RegString1}" "SmoothedMyelinMap_BC${RegString1}"; do
             File="${Session}.${Map}${Prefix}.dscalar.nii"
             Path="${MNINonLinearFolder}/${MeshFolder}/${File}"
             add_to_spec "$Spec" "$Path"
@@ -506,19 +195,165 @@ process_mesh_folder() {
     fi
 }
 
+for RegName in ${RegNames} ; do
+    if [ "${RegName}" == "MSMSulc" | "${RegName}" == "NONE" ]; then
+        RegString=""
+        RegString1=""
+        RegString2="_MSMSulc"
+        RegName="MSMSulc"
+    else
+        RegString=".${RegName}"
+        RegString1="_${RegName}"
+        RegString2="_${RegName}"
+    fi
 
-process_mesh_folder "$NativeFolder" ".native" "$RegName" "yes" "native"
+    if [ "${T2wImage}" != "NONE" ]; then
+        ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/"$NativeFolder"/"$Session".native.wb.spec INVALID "$AtlasSpaceFolder"/"$AtlasSpaceT2wImage".nii.gz
+    fi
+    ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/"$NativeFolder"/"$Session".native.wb.spec INVALID "$AtlasSpaceFolder"/"$AtlasSpaceT1wImage".nii.gz
 
-MeshFolder="fsaverage_LR${HighResMesh}k"
-Mesh="${HighResMesh}k"
-process_mesh_folder "$MeshFolder" ".${Mesh}_fs_LR" "$RegName" "no" "$Mesh"
+    if [ "${T2wImage}" != "NONE" ]; then
+        ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"${RegString}."$HighResMesh"k_fs_LR.wb.spec INVALID "$AtlasSpaceFolder"/"$AtlasSpaceT2wImage".nii.gz
+    fi
+    ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"${RegString}."$HighResMesh"k_fs_LR.wb.spec INVALID "$AtlasSpaceFolder"/"$AtlasSpaceT1wImage".nii.gz
 
-for LowResMesh in ${LowResMeshes}; do
-    MeshFolder="fsaverage_LR${LowResMesh}k"
-    Mesh="${LowResMesh}k"
+
+    for LowResMesh in ${LowResMeshes} ; do
+        if [ "${T2wImage}" != "NONE" ]; then
+            ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"${RegString}."$LowResMesh"k_fs_LR.wb.spec INVALID "$AtlasSpaceFolder"/"$AtlasSpaceT2wImage".nii.gz
+        fi
+        ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"${RegString}."$LowResMesh"k_fs_LR.wb.spec INVALID "$AtlasSpaceFolder"/"$AtlasSpaceT1wImage".nii.gz
+
+    done
+
+
+
+    # -----------------------------
+    # Function: add a file to a spec
+    # -----------------------------
+    add_to_spec() {
+        local Spec="$1"
+        local Path="$2"
+
+        [[ -f "$Path" ]] || echo "Warning: file not found $Path"
+        ${CARET7DIR}/wb_command -add-to-spec-file "$Spec" INVALID "$Path"
+    }
+
+    #Loop through left and right hemispheres
+    for Hemisphere in L R ; do
+        #Set a bunch of different ways of saying left and right
+        if [ $Hemisphere = "L" ] ; then
+            hemisphere="l"
+            Structure="CORTEX_LEFT"
+        elif [ $Hemisphere = "R" ] ; then
+            hemisphere="r"
+            Structure="CORTEX_RIGHT"
+        fi
+
+        #native Mesh Processing
+        #Convert and volumetrically register white and pial surfaces makign linear and nonlinear copies, add each to the appropriate spec file
+        Types="ANATOMICAL@GRAY_WHITE ANATOMICAL@PIAL"
+        i=1
+        for Surface in white pial ; do
+            Type=$(echo "$Types" | cut -d " " -f $i)
+            Secondary=$(echo "$Type" | cut -d "@" -f 2)
+            Type=$(echo "$Type" | cut -d "@" -f 1)
+            if [ ! $Secondary = $Type ] ; then
+                Secondary=$(echo " -surface-secondary-type ""$Secondary")
+            else
+                Secondary=""
+            fi
+
+
+            ${CARET7DIR}/wb_command -surface-apply-warpfield "$T1wFolder"/"$NativeFolder"/"$Session"."$Hemisphere"."$Surface".native.surf.gii "$InverseAtlasTransform".nii.gz "$AtlasSpaceFolder"/"$NativeFolder"/"$Session"."$Hemisphere"."$Surface".native.surf.gii -fnirt "$AtlasTransform".nii.gz
+            ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/"$NativeFolder"/"$Session".native.wb.spec $Structure "$AtlasSpaceFolder"/"$NativeFolder"/"$Session"."$Hemisphere"."$Surface".native.surf.gii
+            i=$(( i+1 ))
+        done
+
+            #Create midthickness by averaging white and pial surfaces and use it to make inflated surfacess
+        for Folder in "$AtlasSpaceFolder" ; do
+            ${CARET7DIR}/wb_command -surface-average "$Folder"/"$NativeFolder"/"$Session"."$Hemisphere".midthickness.native.surf.gii -surf "$Folder"/"$NativeFolder"/"$Session"."$Hemisphere".white.native.surf.gii -surf "$Folder"/"$NativeFolder"/"$Session"."$Hemisphere".pial.native.surf.gii
+            ${CARET7DIR}/wb_command -set-structure "$Folder"/"$NativeFolder"/"$Session"."$Hemisphere".midthickness.native.surf.gii ${Structure} -surface-type ANATOMICAL -surface-secondary-type MIDTHICKNESS
+            ${CARET7DIR}/wb_command -add-to-spec-file "$Folder"/"$NativeFolder"/"$Session".native.wb.spec $Structure "$Folder"/"$NativeFolder"/"$Session"."$Hemisphere".midthickness.native.surf.gii
+
+            #get number of vertices from native file
+            NativeVerts=$(${CARET7DIR}/wb_command -file-information "$Folder"/"$NativeFolder"/"$Session"."$Hemisphere".midthickness.native.surf.gii | grep 'Number of Vertices:' | cut -f2 -d: | tr -d '[:space:]')
+
+            #HCP fsaverage_LR32k used -iterations-scale 0.75. Compute new param value for native mesh density
+            NativeInflationScale=$(echo "scale=4; $InflateExtraScale * 0.75 * $NativeVerts / 32492" | bc -l)
+
+            ${CARET7DIR}/wb_command -surface-generate-inflated "$Folder"/"$NativeFolder"/"$Session"."$Hemisphere".midthickness.native.surf.gii "$Folder"/"$NativeFolder"/"$Session"."$Hemisphere".inflated.native.surf.gii "$Folder"/"$NativeFolder"/"$Session"."$Hemisphere".very_inflated.native.surf.gii -iterations-scale $NativeInflationScale
+            ${CARET7DIR}/wb_command -add-to-spec-file "$Folder"/"$NativeFolder"/"$Session".native.wb.spec $Structure "$Folder"/"$NativeFolder"/"$Session"."$Hemisphere".inflated.native.surf.gii
+            ${CARET7DIR}/wb_command -add-to-spec-file "$Folder"/"$NativeFolder"/"$Session".native.wb.spec $Structure "$Folder"/"$NativeFolder"/"$Session"."$Hemisphere".very_inflated.native.surf.gii
+        done
+
+        if [ "${RegName}" == "MSMSulc" | "${RegName}" == "NONE" ]; then
+            CurrentSphere="${MNINonLinearFolder}/${NativeFolder}/${Session}.${Hemisphere}.sphere.MSMSulc.native.surf.gii"
+
+        else
+            CurrentSphere="${MNINonLinearFolder}/${NativeFolder}/${Session}.${Hemisphere}.sphere.${RegName}.native.surf.gii"
+        fi
+
+
+        NewSphere="${HCPPIPEDIR}/global/templates/standard_mesh_atlases/${Hemisphere}.sphere.${HighResMesh}k_fs_LR.surf.gii"
+
+        ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder/fsaverage_LR"$HighResMesh"k/"$Session"${RegString}."$HighResMesh"k_fs_LR.wb.spec" $Structure "${MNINonLinearFolder}/${Session}.${Hemisphere}.sphere."$HighResMesh"k_fs_LR.surf.gii"
+        ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder/fsaverage_LR"$HighResMesh"k/"$Session"${RegString}."$HighResMesh"k_fs_LR.wb.spec" $Structure "${MNINonLinearFolder}/${Session}.${Hemisphere}.flat."$HighResMesh"k_fs_LR.surf.gii"
+
+
+
+        #Populate Highres fs_LR spec file.  Deform surfaces and other data according to native to folding-based registration selected above.  Regenerate inflated surfaces.
+        for Surface in white midthickness pial ; do
+            ${CARET7DIR}/wb_command -surface-resample "$AtlasSpaceFolder"/"$NativeFolder"/"$Session"."$Hemisphere"."$Surface".native.surf.gii ${CurrentSphere} ${NewSphere} BARYCENTRIC "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"."$Hemisphere"."$Surface"${RegString1}."$HighResMesh"k_fs_LR.surf.gii
+            ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"${RegString}."$HighResMesh"k_fs_LR.wb.spec $Structure "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"."$Hemisphere"."$Surface"${RegString1}."$HighResMesh"k_fs_LR.surf.gii
+        done
+
+        #HCP fsaverage_LR32k used -iterations-scale 0.75. Compute new param value for high res mesh density
+        HighResInflationScale=$(echo "scale=4; $InflateExtraScale * 0.75 * $HighResMesh / 32" | bc -l)
+
+        ${CARET7DIR}/wb_command -surface-generate-inflated "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"."$Hemisphere".midthickness${RegString1}."$HighResMesh"k_fs_LR.surf.gii "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"."$Hemisphere".inflated${RegString1}."$HighResMesh"k_fs_LR.surf.gii "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"."$Hemisphere".very_inflated${RegString1}."$HighResMesh"k_fs_LR.surf.gii -iterations-scale $HighResInflationScale
+        ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"${RegString}."$HighResMesh"k_fs_LR.wb.spec $Structure "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"."$Hemisphere".inflated${RegString1}."$HighResMesh"k_fs_LR.surf.gii
+        ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"${RegString}."$HighResMesh"k_fs_LR.wb.spec $Structure "$AtlasSpaceFolder"/fsaverage_LR"$HighResMesh"k/"$Session"."$Hemisphere".very_inflated${RegString1}."$HighResMesh"k_fs_LR.surf.gii
+
+        for LowResMesh in ${LowResMeshes} ; do
+            #Create downsampled fs_LR spec file in structural space.
+            LowResMeshTemp="${LowResMesh}k"
+            
+            NewSphere="${HCPPIPEDIR}/global/templates/standard_mesh_atlases/${Hemisphere}.sphere.${LowResMeshTemp}_fs_LR.surf.gii"
+
+            ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder/fsaverage_LR"$LowResMesh"k/"$Session"${RegString}."$LowResMesh"k_fs_LR.wb.spec" $Structure "${MNINonLinearFolder}/fsaverage_LR"$LowResMesh"k/${Session}.${Hemisphere}.sphere."$LowResMesh"k_fs_LR.surf.gii"
+            ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder/fsaverage_LR"$LowResMesh"k/"$Session"${RegString}."$LowResMesh"k_fs_LR.wb.spec" $Structure "${MNINonLinearFolder}/fsaverage_LR"$LowResMesh"k/${Session}.${Hemisphere}.flat."$LowResMesh"k_fs_LR.surf.gii"
+
+
+            for Surface in white midthickness pial ; do
+                ${CARET7DIR}/wb_command -surface-resample "$AtlasSpaceFolder"/"$NativeFolder"/"$Session"."$Hemisphere"."$Surface".native.surf.gii ${CurrentSphere} ${NewSphere} BARYCENTRIC "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"."$Hemisphere"."$Surface"${RegString1}."$LowResMesh"k_fs_LR.surf.gii
+                ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"${RegString}."$LowResMesh"k_fs_LR.wb.spec $Structure "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"."$Hemisphere"."$Surface"${RegString1}."$LowResMesh"k_fs_LR.surf.gii
+            done
+
+            #HCP fsaverage_LR32k used -iterations-scale 0.75. Recalculate in case using a different mesh
+            LowResInflationScale=$(echo "scale=4; $InflateExtraScale * 0.75 * $LowResMesh / 32" | bc -l)
+
+            ${CARET7DIR}/wb_command -surface-generate-inflated "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"."$Hemisphere".midthickness${RegString1}."$LowResMesh"k_fs_LR.surf.gii "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"."$Hemisphere".inflated${RegString1}."$LowResMesh"k_fs_LR.surf.gii "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"."$Hemisphere".very_inflated${RegString1}."$LowResMesh"k_fs_LR.surf.gii -iterations-scale $LowResInflationScale
+            ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"${RegString}."$LowResMesh"k_fs_LR.wb.spec $Structure "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"."$Hemisphere".inflated${RegString1}."$LowResMesh"k_fs_LR.surf.gii
+            ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"${RegString}."$LowResMesh"k_fs_LR.wb.spec $Structure "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Session"."$Hemisphere".very_inflated${RegString1}."$LowResMesh"k_fs_LR.surf.gii
+            
+        done
+    done
+
+
+    process_mesh_folder "$NativeFolder" ".native" "$RegName" "yes" "native"
+
+    MeshFolder="fsaverage_LR${HighResMesh}k"
+    Mesh="${HighResMesh}k"
     process_mesh_folder "$MeshFolder" ".${Mesh}_fs_LR" "$RegName" "no" "$Mesh"
-done
 
+    for LowResMesh in ${LowResMeshes}; do
+        MeshFolder="fsaverage_LR${LowResMesh}k"
+        Mesh="${LowResMesh}k"
+        process_mesh_folder "$MeshFolder" ".${Mesh}_fs_LR" "$RegName" "no" "$Mesh"
+    done
+
+    done
 
 log_Msg "END"
 

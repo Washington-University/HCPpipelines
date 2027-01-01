@@ -65,7 +65,7 @@ opts_AddMandatory '--freesurferlabels' 'FreeSurferLabels' 'file' "location of Fr
 opts_AddMandatory '--refmyelinmaps' 'ReferenceMyelinMaps' 'file' "high-resolution group myelin map to use for bias correction"
 
 opts_AddOptional '--mcsigma' 'CorrectionSigma' 'number' "myelin map bias correction sigma, default '$defaultSigma'" "$defaultSigma"
-opts_AddOptional '--regname' 'RegName' 'name' "surface registration to use, default 'MSMSulc'" 'MSMSulc'
+opts_AddOptional '--regnames' 'RegNames' 'name' "surface registrations to use delimited by @, default 'MSMSulc'" 'MSMSulc'
 opts_AddOptional '--inflatescale' 'InflateExtraScale' 'number' "surface inflation scaling factor to deal with different resolutions, default '1'" '1'
 opts_AddOptional '--processing-mode' 'ProcessingMode' 'HCPStyleData|LegacyStyleData' "disable some HCP preprocessing requirements to allow processing of data that doesn't meet HCP acquisition guidelines - don't use this if you don't need to" 'HCPStyleData'
 
@@ -98,7 +98,7 @@ PipelineScripts="$HCPPIPEDIR_PostFS"
 # ------------------------------------------------------------------------------
 T1wImage="T1w_acpc_dc"
 T1wFolder="T1w" #Location of T1w images
-T2wFolder="T2w" #Location of T1w images
+T2wFolder="T2w" #Location of T2w images
 T2wImage="T2w_acpc_dc"
 AtlasSpaceFolder="MNINonLinear"
 NativeFolder="Native"
@@ -153,8 +153,7 @@ Compliance="HCPStyleData"
 ComplianceMsg=""
 
 # -- T2w image
-
-if [[ $("$FSLDIR"/bin/imtest "$T2wFolder/T2w") == '0' ]]; then
+if [[ $("$FSLDIR"/bin/imtest "$T2wFolder/T2w") == '0' && $("$FSLDIR"/bin/imtest "$T1wFolder/T2w_acpc_dc") == '0' ]]; then
     ComplianceMsg+=" T2w image not present"
     Compliance="LegacyStyleData"
     T2wRestoreImage="NONE"
@@ -201,7 +200,7 @@ argList+=("$FreeSurferLabels")          # ${18}
 argList+=("$GrayordinatesSpaceDIR")     # ${19}
 argList+=("$GrayordinatesResolutions")  # ${20}
 argList+=("$SubcorticalGrayLabels")     # ${21}
-argList+=("$RegName")                   # ${22}
+argList+=("$RegNames")                   # ${22}
 argList+=("$InflateExtraScale")         # ${23}
 "$PipelineScripts"/FreeSurfer2CaretConvertAndRegisterNonlinear_1res.sh "${argList[@]}"
 
@@ -247,7 +246,7 @@ argList+=("$AtlasSpaceFolder"/"$T1wImageBrainMask")    # {35}  Called T1wMNIImag
 argList+=("$AtlasSpaceFolder"/xfms/"$Jacobian")
 argList+=("$ReferenceMyelinMaps")
 argList+=("$CorrectionSigma")
-argList+=("$RegName")                                  # ${39}
+argList+=("$RegNames")                                  # ${39}
 "$PipelineScripts"/CreateMyelinMaps_1res.sh "${argList[@]}"
 
 verbose_green_echo "---> Finished ${log_ToolName}"

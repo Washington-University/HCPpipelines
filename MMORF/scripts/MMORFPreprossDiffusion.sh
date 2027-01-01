@@ -83,9 +83,9 @@ BEGIN { n=split(keep, idxs, " ") }
 
 #DTI Fit
 if ((GradNonLin)); then
-  ${FSLDIR}/bin/dtifit -k "${OUT_DATA}" -o "${BASE_DIR}/data" -m "${BASE_DIR}/nodif_brain_mask.nii.gz" -r "${OUT_BVECS}" -b "${OUT_BVALS}" --gradnonlin="${BASE_DIR}/grad_dev.nii.gz" --save_tensor
+  ${FSLDIR}/bin/dtifit -k "${OUT_DATA}" -o "${BASE_DIR}/dti" -m "${BASE_DIR}/nodif_brain_mask.nii.gz" -r "${OUT_BVECS}" -b "${OUT_BVALS}" --gradnonlin="${BASE_DIR}/grad_dev.nii.gz" --save_tensor
 else
-  ${FSLDIR}/bin/dtifit -k "${OUT_DATA}" -o "${BASE_DIR}/data" -m "${BASE_DIR}/nodif_brain_mask.nii.gz" -r "${OUT_BVECS}" -b "${OUT_BVALS}" --save_tensor
+  ${FSLDIR}/bin/dtifit -k "${OUT_DATA}" -o "${BASE_DIR}/dti" -m "${BASE_DIR}/nodif_brain_mask.nii.gz" -r "${OUT_BVECS}" -b "${OUT_BVALS}" --save_tensor
 fi
 
 
