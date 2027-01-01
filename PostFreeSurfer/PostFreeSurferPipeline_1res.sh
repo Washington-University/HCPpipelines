@@ -65,7 +65,7 @@ opts_AddMandatory '--freesurferlabels' 'FreeSurferLabels' 'file' "location of Fr
 opts_AddMandatory '--refmyelinmaps' 'ReferenceMyelinMaps' 'file' "high-resolution group myelin map to use for bias correction"
 
 opts_AddOptional '--mcsigma' 'CorrectionSigma' 'number' "myelin map bias correction sigma, default '$defaultSigma'" "$defaultSigma"
-opts_AddOptional '--regname' 'RegName' 'name' "surface registration to use, default 'MSMSulc'" 'MSMSulc'
+opts_AddOptional '--regnames' 'RegNames' 'name' "surface registrations to use delimited by @, default 'MSMSulc'" 'MSMSulc'
 opts_AddOptional '--inflatescale' 'InflateExtraScale' 'number' "surface inflation scaling factor to deal with different resolutions, default '1'" '1'
 opts_AddOptional '--processing-mode' 'ProcessingMode' 'HCPStyleData|LegacyStyleData' "disable some HCP preprocessing requirements to allow processing of data that doesn't meet HCP acquisition guidelines - don't use this if you don't need to" 'HCPStyleData'
 
@@ -196,7 +196,7 @@ argList+=("$FreeSurferLabels")          # ${18}
 argList+=("$GrayordinatesSpaceDIR")     # ${19}
 argList+=("$GrayordinatesResolutions")  # ${20}
 argList+=("$SubcorticalGrayLabels")     # ${21}
-argList+=("$RegName")                   # ${22}
+argList+=("$RegNames")                   # ${22}
 argList+=("$InflateExtraScale")         # ${23}
 "$PipelineScripts"/FreeSurfer2CaretConvertAndRegisterNonlinear_1res.sh "${argList[@]}"
 
@@ -242,7 +242,7 @@ argList+=("$AtlasSpaceFolder"/"$T1wImageBrainMask")    # {35}  Called T1wMNIImag
 argList+=("$AtlasSpaceFolder"/xfms/"$Jacobian")
 argList+=("$ReferenceMyelinMaps")
 argList+=("$CorrectionSigma")
-argList+=("$RegName")                                  # ${39}
+argList+=("$RegNames")                                  # ${39}
 "$PipelineScripts"/CreateMyelinMaps_1res.sh "${argList[@]}"
 
 verbose_green_echo "---> Finished ${log_ToolName}"

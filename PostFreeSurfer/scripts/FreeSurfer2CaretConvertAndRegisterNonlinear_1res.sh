@@ -75,21 +75,13 @@ FreeSurferLabels="${18}"
 GrayordinatesSpaceDIR="${19}"
 GrayordinatesResolutions="${20}"
 SubcorticalGrayLabels="${21}"
-RegName="${22}"
+RegNames="${22}"
 InflateExtraScale="${23}"
 
-log_Msg "FreeSurfer2CaretConvertAndRegisterNonLinear_1res.sh: RegName: ${RegName}"
+log_Msg "FreeSurfer2CaretConvertAndRegisterNonLinear_1res.sh: RegNames: ${RegNames}"
 
 #RegString is used for easy naming so all files can follow the same convention
-if [ "${RegName}" == "MSMSulc" ]; then
-  RegString=""
-  RegString1=""
-  RegString2="_${RegName}"
-else
-  RegString=".${RegName}"
-  RegString1="_${RegName}"
-  RegString2="_${RegName}"
-fi
+
 
 LowResMeshes=`echo ${LowResMeshes} | sed 's/@/ /g'`
 GrayordinatesResolutions=`echo ${GrayordinatesResolutions} | sed 's/@/ /g'`
@@ -119,6 +111,16 @@ for LowResMesh in ${LowResMeshes} ; do
   fi
 done
 
+for RegName in ${RegNames} ; do
+if [ "${RegName}" == "MSMSulc" ]; then
+  RegString=""
+  RegString1=""
+  RegString2="_${RegName}"
+else
+  RegString=".${RegName}"
+  RegString1="_${RegName}"
+  RegString2="_${RegName}"
+fi
 
 for LowResMesh in ${LowResMeshes} ; do
   [ "${T2wImage}" != "NONE" ] && ${CARET7DIR}/wb_command -add-to-spec-file "$AtlasSpaceFolder"/fsaverage_LR"$LowResMesh"k/"$Subject"${RegString}."$LowResMesh"k_fs_LR.wb.spec INVALID "$AtlasSpaceFolder"/"$AtlasSpaceT2wImage".nii.gz
@@ -349,5 +351,5 @@ for STRING in ${STRINGII} ; do
     fi
   done
 done
-
+done
 log_Msg "END"

@@ -91,17 +91,10 @@ T1wMNIImageBrainMask="${35}"
 Jacobian="${36}"
 ReferenceMyelinMaps="${37}"
 CorrectionSigma="${38}"
-RegName="${39}"
+RegNames="${39}"
 
-log_Msg "RegName: ${RegName}"
+log_Msg "RegNames: ${RegNames}"
 
-if [ "${RegName}" == "MSMSulc" ]; then
-  RegString=""
-  RegString1=""
-else
-  RegString=".${RegName}"
-  RegString1="_${RegName}"
-fi
 
 verbose_echo " "
 verbose_red_echo " ===> Running ${script_name}"
@@ -122,6 +115,14 @@ MyelinMappingSigma=`echo "$MyelinMappingFWHM / (2 * sqrt(2 * l(2)))" | bc -l`
 SurfaceSmoothingSigma=`echo "$SurfaceSmoothingFWHM / (2 * sqrt(2 * l(2)))" | bc -l`
 
 LowResMeshes=`echo ${LowResMeshes} | sed 's/@/ /g'`
+for RegName in ${RegNames} ; do
+if [ "${RegName}" == "MSMSulc" ]; then
+  RegString=""
+  RegString1=""
+else
+  RegString=".${RegName}"
+  RegString1="_${RegName}"
+fi
 
 MapListFunc="corrThickness@shape MRcorrThickness@shape MRcorrThickness_intercept@shape MRcorrThickness_normcoeffs@shape MRcorrThickness_curvs@shape MRcorrThickness_coeffs@shape"
 if [ "${T2wPresent}" = "YES" ] ; then
@@ -196,7 +197,7 @@ for STRING in ${LowResMeshListII} ; do
     ${CARET7DIR}/wb_command -add-to-spec-file "$FolderI"/"$Subject"${RegString}."$Mesh".wb.spec INVALID "$FolderII"/"$Subject"."$Map"${RegString1}."$Mesh"."$Ext".nii
   done
 done
-
+done
 verbose_green_echo "---> Finished ${script_name}"
 verbose_echo " "
 
