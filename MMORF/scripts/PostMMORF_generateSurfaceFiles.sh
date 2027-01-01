@@ -107,6 +107,9 @@ MNINonLinearFolder="$StudyFolder"/"$Session"/"MNINonLinear"
 LowResMeshes=${LowResMeshes//@/ }
 log_Msg "LowResMeshes: ${LowResMeshes}"
 
+RegNames=${RegNames//@/ }
+log_Msg "RegNames: ${RegNames}"
+
 
 if [ ! -e "$AtlasSpaceFolder"/"$NativeFolder" ] ; then
     mkdir "$AtlasSpaceFolder"/"$NativeFolder"

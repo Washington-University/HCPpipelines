@@ -85,6 +85,7 @@ log_Msg "FreeSurfer2CaretConvertAndRegisterNonLinear_1res.sh: RegNames: ${RegNam
 
 LowResMeshes=`echo ${LowResMeshes} | sed 's/@/ /g'`
 GrayordinatesResolutions=`echo ${GrayordinatesResolutions} | sed 's/@/ /g'`
+RegNames=`echo ${RegNames} | sed 's/@/ /g'`
 
 #Make some folders for this and later scripts
 if [ ! -e "$T1wFolder"/"$NativeFolder" ] ; then

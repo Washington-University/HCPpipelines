@@ -115,6 +115,7 @@ MyelinMappingSigma=`echo "$MyelinMappingFWHM / (2 * sqrt(2 * l(2)))" | bc -l`
 SurfaceSmoothingSigma=`echo "$SurfaceSmoothingFWHM / (2 * sqrt(2 * l(2)))" | bc -l`
 
 LowResMeshes=`echo ${LowResMeshes} | sed 's/@/ /g'`
+RegNames=`echo ${RegNames} | sed 's/@/ /g'`
 for RegName in ${RegNames} ; do
 if [ "${RegName}" == "MSMSulc" ]; then
   RegString=""
