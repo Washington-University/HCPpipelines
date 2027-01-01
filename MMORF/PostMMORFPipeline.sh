@@ -17,7 +17,7 @@ opts_AddMandatory '--session' 'Session' 'subject ID' "(e.g. 100610)"
 opts_AddMandatory '--t1-template' 'T1wTemplate' 'Image' "Path to the T1w template image"
 opts_AddOptional '--hiresmesh' 'HighResMesh' 'number' 'High resolution mesh, default 164' '164'
 opts_AddOptional '--lowresmesh' 'LowResMeshes' 'num@num' 'Low resolution meshes delimited by @, default 32' '32'
-opts_AddOptional '--regname' 'RegName' 'MSMAll' 'Registration name, default MSMAll' "MSMAll"
+opts_AddOptional '--regnames' 'RegNames' 'MSMAll' 'Registration names delimited by @, default MSMAll' "MSMAll"
 opts_AddOptional '--regnameorig' 'RegNameOrig' 'MSMSulc' 'Registration name for original, default MSMSulc' "MSMSulc"
 opts_AddOptional '--inflatescale' 'InflateExtraScale' 'number' 'Additional scaling beyond linear to deal with a lowres mesh greater than 32k, default 1 (linear)' "1"
 opts_ParseArguments "$@"
@@ -94,7 +94,7 @@ argList+=("$AtlasTransform")            # ${10}
 argList+=("$InverseAtlasTransform")     # ${11}
 argList+=("$AtlasSpaceT1wImage")        # ${12}
 argList+=("$AtlasSpaceT2wImage")        # ${13}
-argList+=("$RegName")                   # ${14}
+argList+=("$RegNames")                   # ${14}
 argList+=("$RegNameOrig")                   # ${15}
 argList+=("$InflateExtraScale")         # ${16}
     
