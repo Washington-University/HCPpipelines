@@ -101,12 +101,11 @@ verbose_red_echo " ===> Running ${script_name}"
 verbose_echo " "
 
 # -- check for presence of T2w image
-if [ `${FSLDIR}/bin/imtest ${OrginalT2wImage}` -eq 0 ]; then
+if [ $(`${FSLDIR}/bin/imtest ${OrginalT2wImage}`) -eq 0 && $(`${FSLDIR}/bin/imtest ${OutputT2wImage}`) -eq 0 ]; then
   T2wPresent="NO"
 else
   T2wPresent="YES"
 fi
-T2wPresent="YES"
 LeftGreyRibbonValue="3"
 RightGreyRibbonValue="42"
 MyelinMappingFWHM="5"
